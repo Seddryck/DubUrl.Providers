@@ -3,6 +3,7 @@ using DubUrl.Provider.Sqlite.Sql.Functions;
 using DubUrl.Provider.Sqlite.Sql.Rendering;
 using DubUrl.Provider.Sqlite.Sql.Types;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -42,6 +43,16 @@ public class SqliteDialect : BaseDialect
         dialect.ServerVersion = serverVersion;
         return dialect;
     }
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        MissingTable = IsMissingTable
+    };
+
+    private static bool IsMissingTable(Exception error)
+        => error.GetType().FullName == "Microsoft.Data.Sqlite.SqliteException"
+            && error.GetType().GetProperty("SqliteErrorCode")?.GetValue(error) is 1
+            && error.Message.StartsWith("SQLite Error 1: 'no such table: ", StringComparison.Ordinal);
 
     internal SqliteDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }

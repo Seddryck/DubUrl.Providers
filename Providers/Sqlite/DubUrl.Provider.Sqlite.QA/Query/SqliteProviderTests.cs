@@ -9,6 +9,14 @@ namespace DubUrl.Provider.Sqlite.QA.Query;
 [Category("Sqlite")]
 public sealed class SqliteProviderTests : ProviderContract
 {
+    [Test]
+    public async Task TableExists_UsesQueryAndRecognizesMissingTarget()
+    {
+        await using var database = new DatabaseUrl(ConnectionUrl);
+        Assert.That(await database.Table("Customer").ExistsAsync(), Is.True);
+        Assert.That(await database.Table("duburl_missing_table_probe").ExistsAsync(), Is.False);
+    }
+
     protected override bool SupportsSchemaDiscovery => true;
     protected override string ConnectionUrl => SqliteTestDatabase.ConnectionUrl;
     protected override string SelectFirstCustomerSql => "select FullName from Customer where CustomerId=1";
