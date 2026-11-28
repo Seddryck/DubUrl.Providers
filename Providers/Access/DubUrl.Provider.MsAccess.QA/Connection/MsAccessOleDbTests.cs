@@ -25,6 +25,13 @@ public sealed class MsAccessOleDbTests : OleDbContract
     }
 
     protected override ConnectionUrl CreateConnectionUrl() => new("oledb+accdb:///MsAccess/DubUrl.accdb", registry!);
+    [Test]
+    public async Task TableHasRows_UsesDesktopDriverQuery()
+    {
+        await using var database = new DatabaseUrl(CreateLiveConnectionUrl(), new(), DubUrl.Querying.NullQueryLogger.Instance);
+        Assert.That(await database.Table("Customer").HasRowsAsync(), Is.True);
+    }
+
     protected override string SelectFirstCustomerSql => "select [FullName] from [Customer] where [CustomerId]=1";
     protected override string SelectCustomerByIdSql => "select [FullName] from [Customer] where [CustomerId]=?";
 }

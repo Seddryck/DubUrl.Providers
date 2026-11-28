@@ -32,6 +32,7 @@ public class DuckDbDialect : BaseDialect
 
     public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
     {
+        HasRowsQuery = ProviderTableSqlRenderer.LimitOne,
         MissingTable = IsMissingTable
     };
 

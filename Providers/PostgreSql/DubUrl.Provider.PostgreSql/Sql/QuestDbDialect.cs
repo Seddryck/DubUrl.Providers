@@ -42,6 +42,11 @@ public class QuestDbDialect : BaseDialect
     public override string RenderTableName(SchemaSqlObjectName table)
         => ProviderTableNames.RenderUnqualified(this, table);
 
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = ProviderTableSqlRenderer.LimitOne
+    };
+
     internal QuestDbDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }
 }

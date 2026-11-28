@@ -1,4 +1,5 @@
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -34,6 +35,11 @@ public class Db2Dialect : BaseDialect
     public override ISchemaSqlRenderer SchemaSqlRenderer => Db2ColumnDefaults.Instance;
 
     public override DialectCapabilities Capabilities { get; } = new() { SupportsComments = true };
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = ProviderTableSqlRenderer.FetchOne
+    };
 
     internal Db2Dialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }

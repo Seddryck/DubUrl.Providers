@@ -1,6 +1,7 @@
 using DubUrl.Provider.MySql.Schema.Generation;
 using DubUrl.Provider.MySql.Sql.Rendering;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -37,6 +38,11 @@ public class SingleStoreDialect : BaseDialect
     }
 
     public override DialectCapabilities Capabilities { get; } = SingleStoreSchemaCapabilities.Create();
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = ProviderTableSqlRenderer.LimitOne
+    };
 
     internal SingleStoreDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
        : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }

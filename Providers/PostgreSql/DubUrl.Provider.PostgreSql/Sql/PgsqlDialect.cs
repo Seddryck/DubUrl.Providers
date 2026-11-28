@@ -3,6 +3,7 @@ using DubUrl.Provider.PostgreSql.Sql.Functions;
 using DubUrl.Provider.PostgreSql.Sql.Rendering;
 using DubUrl.Provider.PostgreSql.Sql.Types;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -68,6 +69,11 @@ public class PgsqlDialect : BaseDialect
 
     private DialectCapabilities SchemaCapabilities { get; set; } = PgsqlSchemaCapabilities.Create();
     public override DialectCapabilities Capabilities => SchemaCapabilities;
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = ProviderTableSqlRenderer.LimitOne
+    };
 
     internal PgsqlDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }

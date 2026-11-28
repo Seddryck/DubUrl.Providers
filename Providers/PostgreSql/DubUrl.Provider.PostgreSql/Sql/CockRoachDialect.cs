@@ -3,6 +3,7 @@ using DubUrl.Provider.PostgreSql.Sql.Functions;
 using DubUrl.Provider.PostgreSql.Sql.Rendering;
 using DubUrl.Provider.PostgreSql.Sql.Types;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -38,6 +39,11 @@ public class CockRoachDialect : BaseDialect
         dialect.ServerVersion = serverVersion;
         return dialect;
     }
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = ProviderTableSqlRenderer.LimitOne
+    };
 
     internal CockRoachDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }

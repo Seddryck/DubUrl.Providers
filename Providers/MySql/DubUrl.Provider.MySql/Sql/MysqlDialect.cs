@@ -3,6 +3,7 @@ using DubUrl.Provider.MySql.Sql.Functions;
 using DubUrl.Provider.MySql.Sql.Rendering;
 using DubUrl.Provider.MySql.Sql.Types;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -51,6 +52,11 @@ public class MySqlDialect : BaseDialect
     }
 
     public override DialectCapabilities Capabilities { get; } = MysqlSchemaCapabilities.Create();
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = ProviderTableSqlRenderer.LimitOne
+    };
 
     internal MySqlDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
        : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }

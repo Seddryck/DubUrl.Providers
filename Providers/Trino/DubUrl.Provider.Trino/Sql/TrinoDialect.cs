@@ -1,6 +1,7 @@
 using DubUrl.Provider.Trino.Sql.Casting;
 using DubUrl.Provider.Trino.Sql.Rendering;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -38,6 +39,11 @@ public class TrinoDialect : BaseDialect
         return string.Join('.', new[] { table.Catalog, table.Schema, table.Name }
             .Select(part => Renderer.Render(part, "identity")));
     }
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = ProviderTableSqlRenderer.LimitOne
+    };
 
     internal TrinoDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }
