@@ -1,6 +1,7 @@
 using DubUrl.Provider.Oracle.Schema.Generation;
 using DubUrl.Provider.Oracle.Sql.Rendering;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -92,6 +93,11 @@ public class OracleDialect : BaseDialect
     };
 
     public override ISchemaSqlRenderer SchemaSqlRenderer => OracleSchemaSqlRenderer.Default;
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = "SELECT 1 FROM {0} WHERE ROWNUM <= 1"
+    };
 
     internal OracleDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }

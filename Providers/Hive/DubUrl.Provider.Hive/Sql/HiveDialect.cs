@@ -1,5 +1,6 @@
 using DubUrl.Provider.Hive.Sql.Rendering;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -18,6 +19,11 @@ public sealed class HiveDialect : BaseDialect
 {
     public override ISchemaSqlRenderer SchemaSqlRenderer => HiveSchemaSqlRenderer.Instance;
     public override DialectCapabilities Capabilities => base.Capabilities with { SupportsComments = true };
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = ProviderTableSqlRenderer.LimitOne
+    };
 
     internal HiveDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters,
         IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)

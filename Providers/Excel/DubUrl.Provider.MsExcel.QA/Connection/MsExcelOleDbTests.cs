@@ -21,6 +21,13 @@ public sealed class MsExcelOleDbTests : OleDbContract
             .AddModule(new AttributeProviderModule([.. new AssemblyTypesProbe().Assemblies, .. assemblies])).Build();
     }
     protected override ConnectionUrl CreateConnectionUrl() => new("oledb+xlsx:///MsExcel/Customer.xlsx", registry!);
+    [Test]
+    public async Task TableHasRows_UsesDesktopDriverQuery()
+    {
+        await using var database = new DatabaseUrl(CreateLiveConnectionUrl(), new(), DubUrl.Querying.NullQueryLogger.Instance);
+        Assert.That(await database.Table("Customer$").HasRowsAsync(), Is.True);
+    }
+
     protected override string SelectFirstCustomerSql => "select [FullName] from [Customer$] where [CustomerId]=1";
     protected override string SelectCustomerByIdSql => "select [FullName] from [Customer$] where [CustomerId]=?";
 }

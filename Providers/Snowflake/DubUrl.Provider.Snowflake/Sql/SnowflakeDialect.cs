@@ -1,5 +1,6 @@
 using DubUrl.Provider.Snowflake.Schema.Generation;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -35,6 +36,11 @@ public class SnowflakeDialect : BaseDialect
         ObjectNames = ObjectNameParts.Name | ObjectNameParts.Schema | ObjectNameParts.Database,
         SupportsComments = true,
         NativeTypes = new HashSet<string>(["VARCHAR", "CHAR", "TEXT"], StringComparer.OrdinalIgnoreCase)
+    };
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = ProviderTableSqlRenderer.LimitOne
     };
 
     internal SnowflakeDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)

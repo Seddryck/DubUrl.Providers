@@ -1,3 +1,4 @@
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -33,6 +34,11 @@ public class SparkSqlDialect : BaseDialect
         SupportsComments = true,
         SupportsViews = true,
         NativeTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "CHAR", "VARCHAR" },
+    };
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = ProviderTableSqlRenderer.LimitOne
     };
 
     internal SparkSqlDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters,

@@ -3,6 +3,7 @@ using DubUrl.Provider.SqlServer.Sql.Functions;
 using DubUrl.Provider.SqlServer.Sql.Rendering;
 using DubUrl.Provider.SqlServer.Sql.Types;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -40,6 +41,11 @@ public class TSqlDialect : BaseDialect
     }
 
     public override DialectCapabilities Capabilities { get; } = TSqlSchemaCapabilities.Create();
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = "SELECT TOP (1) 1 FROM {0}"
+    };
 
     internal TSqlDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }

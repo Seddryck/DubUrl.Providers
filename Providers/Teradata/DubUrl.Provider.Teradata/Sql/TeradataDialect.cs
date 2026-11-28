@@ -1,5 +1,6 @@
 using DubUrl.Provider.Teradata.Schema.Generation;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -44,6 +45,11 @@ public class TeradataDialect : BaseDialect
             throw new NotSupportedException("Teradata accepts one database qualifier.");
         return base.RenderTableName(table with { Schema = table.Database, Database = null });
     }
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = "SELECT TOP 1 1 FROM {0}"
+    };
 
     internal TeradataDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }

@@ -40,6 +40,11 @@ public class MsAccessDialect : BaseDialect
     public override string RenderTableName(SchemaSqlObjectName table)
         => ProviderTableNames.RenderUnqualified(this, table);
 
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        HasRowsQuery = ProviderTableSqlRenderer.TopAll
+    };
+
     internal MsAccessDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }
 }
