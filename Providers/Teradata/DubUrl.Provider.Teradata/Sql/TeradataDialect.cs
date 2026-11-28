@@ -37,6 +37,14 @@ public class TeradataDialect : BaseDialect
         NativeTypes = new HashSet<string>(["VARCHAR", "CHAR", "CLOB"], StringComparer.OrdinalIgnoreCase)
     };
 
+    public override string RenderTableName(SchemaSqlObjectName table)
+    {
+        if (table.Database is null) return base.RenderTableName(table);
+        if (table.Schema is not null)
+            throw new NotSupportedException("Teradata accepts one database qualifier.");
+        return base.RenderTableName(table with { Schema = table.Database, Database = null });
+    }
+
     internal TeradataDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }
 }

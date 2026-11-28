@@ -27,6 +27,18 @@ public class TrinoDialect : BaseDialect
 {
     public override DialectCapabilities Capabilities { get; } = new() { SupportsComments = true };
 
+    public override string RenderTableName(SchemaSqlObjectName table)
+    {
+        if (table.Database is not null)
+            throw new NotSupportedException("Trino qualifies tables by catalog and schema.");
+        if (table.Catalog is null) return base.RenderTableName(table);
+        if (table.Schema is null)
+            throw new NotSupportedException("A catalog-qualified Trino table requires a schema.");
+
+        return string.Join('.', new[] { table.Catalog, table.Schema, table.Name }
+            .Select(part => Renderer.Render(part, "identity")));
+    }
+
     internal TrinoDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }
 }

@@ -1,4 +1,5 @@
 ﻿using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -18,6 +19,9 @@ namespace DubUrl.Provider.Excel.Sql;
 [ParentLanguage<SqlLanguage>]
 public class MsExcelDialect : BaseDialect
 {
+    public override string RenderTableName(SchemaSqlObjectName table)
+        => ProviderTableNames.RenderFile(table);
+
     internal MsExcelDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }
 }

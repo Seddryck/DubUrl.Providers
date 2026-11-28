@@ -1,6 +1,7 @@
 ﻿using System.Data;
 using DubUrl.Provider.Access.Sql.Rendering;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -35,6 +36,9 @@ public class MsAccessDialect : BaseDialect
     {
         NativeTypes = new HashSet<string>(["GUID", "DATETIME"], StringComparer.OrdinalIgnoreCase)
     };
+
+    public override string RenderTableName(SchemaSqlObjectName table)
+        => ProviderTableNames.RenderUnqualified(this, table);
 
     internal MsAccessDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }

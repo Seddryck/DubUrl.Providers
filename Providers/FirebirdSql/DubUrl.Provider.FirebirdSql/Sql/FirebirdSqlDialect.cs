@@ -2,6 +2,7 @@ using DubUrl.Provider.FirebirdSql.Sql.Functions;
 using DubUrl.Provider.FirebirdSql.Sql.Rendering;
 using DubUrl.Provider.FirebirdSql.Sql.Types;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -37,6 +38,9 @@ public class FirebirdSqlDialect : BaseDialect
     public override ISchemaSqlRenderer SchemaSqlRenderer => FirebirdColumnDefaults.Instance;
 
     public override DialectCapabilities Capabilities { get; } = new() { SupportsComments = true };
+
+    public override string RenderTableName(SchemaSqlObjectName table)
+        => ProviderTableNames.RenderUnqualified(this, table);
 
     internal FirebirdSqlDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }
