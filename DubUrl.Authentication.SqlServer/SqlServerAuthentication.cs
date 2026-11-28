@@ -18,8 +18,10 @@ public static class SqlServerAuthentication
     private sealed class TokenAuthentication : ConnectionAuthentication
     {
         private readonly Func<SqlAuthenticationParameters, CancellationToken, Task<SqlAuthenticationToken>> callback;
+        private readonly bool usesFileTokenSource;
         public TokenAuthentication(ISqlServerTokenSource source)
         {
+            usesFileTokenSource = source is FileTokenSource;
             // Exactly one delegate per strategy: SqlClient includes delegate identity in pool keys.
             callback = async (request, cancellationToken) =>
             {
@@ -32,9 +34,24 @@ public static class SqlServerAuthentication
                 }
                 catch (OperationCanceledException) { throw; }
                 catch (ConnectionAuthenticationException) { throw; }
+                catch (FileTokenSource.FileTokenException) { throw; }
                 catch { throw new ConnectionAuthenticationException(AuthenticationDiagnosticCodes.AuthenticationFailed); }
             };
         }
+        public override void OpenConnection(DbConnection connection)
+        {
+            try { base.OpenConnection(connection); }
+            catch (SqlException error) when (usesFileTokenSource && FileTokenSource.TryGetAuthenticationFailure(error, out var failure))
+            { throw failure; }
+        }
+
+        public override async ValueTask OpenConnectionAsync(DbConnection connection, CancellationToken cancellationToken = default)
+        {
+            try { await base.OpenConnectionAsync(connection, cancellationToken).ConfigureAwait(false); }
+            catch (SqlException error) when (usesFileTokenSource && FileTokenSource.TryGetAuthenticationFailure(error, out var failure))
+            { throw failure; }
+        }
+
         public override ConnectionAuthenticationKind Kind => ConnectionAuthenticationKind.NativeToken;
         public override UsernamePasswordCredentials? Resolve(AuthenticationContext context)
         {

@@ -7,6 +7,7 @@
   <ItemGroup>
     <Compile Include="../../Providers/Shared/ProviderSchemaDiagnostics.cs" Link="ProviderSchemaDiagnostics.cs" />
     <ProjectReference Include="../../Providers/*/DubUrl.Provider.*/*.csproj" Exclude="../../Providers/*/*.QA/*.csproj" />
+    <ProjectReference Include="../../DubUrl.Authentication.SqlServer/DubUrl.Authentication.SqlServer.csproj" />
     <Compile Include="../../Providers/*/DubUrl.Provider.*/Tests/**/*.cs" />
     <EmbeddedResource Include="../Schema/coverage-cases.json" LogicalName="DubUrl.SchemaCoverageCases" />
     <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlVersion)" />
