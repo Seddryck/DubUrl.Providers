@@ -72,6 +72,7 @@ public class PgsqlDialect : BaseDialect
 
     public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
     {
+        TruncateQuery = "TRUNCATE TABLE {0} CONTINUE IDENTITY RESTRICT",
         CountRowsQuery = ProviderTableSqlRenderer.CountAll,
         HasRowsQuery = ProviderTableSqlRenderer.LimitOne
     };

@@ -6,6 +6,37 @@ namespace DubUrl.Provider.Trino.QA.Query;
 [TestFixture, Category("Trino"), NonParallelizable]
 public sealed class TrinoProviderTests : ProviderContract
 {
+    [Test]
+    public async Task TableTruncate_UsesPostgreSqlBackedCatalog()
+    {
+        await using var database = new DatabaseUrl(ConnectionUrl);
+        await using var setup = await CreateLiveConnectionUrl().OpenAsync();
+        await using var command = setup.CreateCommand();
+        var name = $"duburl_truncate_{Guid.NewGuid():N}";
+        var target = database.Table(name, schema: "public", catalog: "pg");
+
+        command.CommandText = $"CREATE TABLE pg.public.{name} (item INTEGER)";
+        await command.ExecuteNonQueryAsync();
+        try
+        {
+            command.CommandText = $"INSERT INTO pg.public.{name} VALUES (1)";
+            await command.ExecuteNonQueryAsync();
+            Assert.That(await target.CountRowsAsync(), Is.EqualTo(1));
+            await using (var reader = await target.SelectAllAsync())
+                Assert.That(await reader.ReadAsync(), Is.True);
+
+            await target.TruncateAsync();
+
+            Assert.That(await target.ExistsAsync(), Is.True);
+            Assert.That(await target.HasRowsAsync(), Is.False);
+        }
+        finally
+        {
+            command.CommandText = $"DROP TABLE pg.public.{name}";
+            await command.ExecuteNonQueryAsync();
+        }
+    }
+
     protected override string ConnectionUrl => "trino://localhost:8080/pg/public?UseSsl=false";
     protected override string CliTableName => "customer";
     protected override string SelectFirstCustomerSql => "select FullName from Customer where CustomerId=1";

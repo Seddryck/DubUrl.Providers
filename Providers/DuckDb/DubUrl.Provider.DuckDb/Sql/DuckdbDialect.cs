@@ -32,6 +32,7 @@ public class DuckDbDialect : BaseDialect
 
     public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
     {
+        TruncateQuery = ProviderTableSqlRenderer.TruncateTable,
         CountRowsQuery = ProviderTableSqlRenderer.CountAll,
         HasRowsQuery = ProviderTableSqlRenderer.LimitOne,
         MissingTable = IsMissingTable

@@ -87,3 +87,37 @@ DuckDB ADBC URL mappings belong to the DuckDB family package and use the optiona
 `DubUrl.Provider.DuckDb.Adbc` package / `duckdb-adbc` connector for automatic
 factory and installed-driver discovery. Native libraries remain caller-installed. Core contains only
 the shared ADBC locator contract and compound-scheme normalization.
+
+## Table operations
+
+DubUrl Core supplies the shared SQL for `SelectAll()` and the zero-row `Exists()` probe.
+Provider dialects qualify the target and supply the bounded query for `HasRows()`,
+the aggregate for `CountRows()`, and native `Truncate()` where available.
+`CountRows()` uses the worksheet's bounded count for Excel. General Access and
+Text counts and older Firebird versions with a narrow aggregate are unsupported.
+
+A successful `Truncate()` preserves the table and empties it using the database's
+native behavior. Storage, identity, and transaction semantics follow the selected engine.
+
+- PostgreSQL and TimescaleDB continue identities and use `RESTRICT`. Native
+  inheritance, table partition, and hypertable chunk behavior applies.
+- SQL Server resets the identity counter. SQL Server supports rollback in an
+  explicit transaction. Some SQL Server platform variants restrict transaction use.
+- MySQL and MariaDB implicitly commit and reset the auto-increment counter.
+  Refer to SingleStore's native `TRUNCATE` behavior when using that provider.
+- Db2 uses `IMMEDIATE`. Oracle's native truncation is irreversible in a transaction.
+- DuckDB implements its native `TRUNCATE` statement as an unfiltered delete.
+- Hive, Spark, and Databricks apply catalog and table-type restrictions. Trino
+  requires support from the target catalog's connector.
+- SQLite, Firebird, CrateDB, Drill, Teradata, Access, Excel, and Text do not expose
+  `Truncate()` through this API.
+
+Provider references include [PostgreSQL](https://www.postgresql.org/docs/current/sql-truncate.html),
+[SQL Server](https://learn.microsoft.com/en-us/sql/t-sql/statements/truncate-table-transact-sql),
+[MySQL](https://dev.mysql.com/doc/refman/8.4/en/truncate-table.html),
+[MariaDB](https://mariadb.com/docs/server/reference/sql-statements/table-statements/truncate-table),
+[SingleStore](https://docs.singlestore.com/db/v9.0/reference/sql-reference/data-definition-language-ddl/truncate/),
+[Db2](https://www.ibm.com/docs/en/db2/11.5.x?topic=statements-truncate),
+[Oracle](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/TRUNCATE-TABLE.html),
+[DuckDB](https://duckdb.org/docs/lts/sql/statements/delete), and
+[Trino](https://trino.io/docs/current/language/sql-support.html).
