@@ -46,6 +46,7 @@ public class SqliteDialect : BaseDialect
 
     public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
     {
+        CountRowsQuery = ProviderTableSqlRenderer.CountAll,
         HasRowsQuery = ProviderTableSqlRenderer.LimitOne,
         MissingTable = IsMissingTable
     };

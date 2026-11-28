@@ -44,6 +44,7 @@ public class TSqlDialect : BaseDialect
 
     public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
     {
+        CountRowsQuery = ProviderTableSqlRenderer.CountBig,
         HasRowsQuery = "SELECT TOP (1) 1 FROM {0}"
     };
 

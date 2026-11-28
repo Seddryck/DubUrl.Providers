@@ -42,10 +42,18 @@ public class FirebirdSqlDialect : BaseDialect
     public override string RenderTableName(SchemaSqlObjectName table)
         => ProviderTableNames.RenderUnqualified(this, table);
 
-    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    private static readonly TableSqlRenderer ModernTableSql = new ProviderTableSqlRenderer
+    {
+        CountRowsQuery = ProviderTableSqlRenderer.CountAll,
+        HasRowsQuery = "SELECT FIRST 1 1 FROM {0}"
+    };
+
+    private static readonly TableSqlRenderer LegacyTableSql = new ProviderTableSqlRenderer
     {
         HasRowsQuery = "SELECT FIRST 1 1 FROM {0}"
     };
+
+    public override TableSqlRenderer TableSqlRenderer => ServerVersion is { Major: < 3 } ? LegacyTableSql : ModernTableSql;
 
     internal FirebirdSqlDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }
