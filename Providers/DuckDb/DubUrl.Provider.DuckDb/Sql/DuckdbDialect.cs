@@ -3,6 +3,7 @@ using DubUrl.Provider.DuckDb.Sql.Functions;
 using DubUrl.Provider.DuckDb.Sql.Rendering;
 using DubUrl.Provider.DuckDb.Sql.Types;
 using DubUrl.Querying;
+using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
 using DubUrl.Querying.Dialects.Functions;
@@ -28,6 +29,16 @@ public class DuckDbDialect : BaseDialect
 {
     public override ISchemaSqlRenderer SchemaSqlRenderer => DuckDbSchemaSqlRenderer.Default;
     public override DialectCapabilities Capabilities { get; } = DuckdbSchemaCapabilities.Create();
+
+    public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
+    {
+        MissingTable = IsMissingTable
+    };
+
+    private static bool IsMissingTable(Exception error)
+        => error.GetType().FullName == "DuckDB.NET.Data.DuckDBException"
+            && error.Message.StartsWith("Catalog Error: Table with name ", StringComparison.Ordinal)
+            && error.Message.Split('\n', 2)[0].TrimEnd('\r').EndsWith(" does not exist!", StringComparison.Ordinal);
 
     internal DuckDbDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters, IDbTypeMapper dbTypeMapper, ISqlFunctionMapper sqlFunctionMapper)
         : base(language, aliases, renderer, casters, dbTypeMapper, sqlFunctionMapper) { }

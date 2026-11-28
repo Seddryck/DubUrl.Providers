@@ -11,6 +11,14 @@ namespace DubUrl.Provider.DuckDb.QA.Query;
 [TestFixture, Category("DuckDB"), NonParallelizable]
 public sealed class DuckDbProviderTests : ProviderContract
 {
+    [Test]
+    public async Task TableExists_UsesQueryAndRecognizesMissingTarget()
+    {
+        await using var database = new DatabaseUrl(ConnectionUrl);
+        Assert.That(await database.Table("Customer").ExistsAsync(), Is.True);
+        Assert.That(await database.Table("duburl_missing_table_probe").ExistsAsync(), Is.False);
+    }
+
     protected override bool SupportsSchemaDiscovery => true;
     protected override bool SupportsBulkCopy => true;
     protected override string ConnectionUrl => DuckDbTestDatabase.ConnectionUrl;
