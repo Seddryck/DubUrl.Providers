@@ -48,6 +48,7 @@ public class TeradataDialect : BaseDialect
 
     public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
     {
+        CountRowsQuery = "SELECT CAST(COUNT(*) AS BIGINT) FROM {0}",
         HasRowsQuery = "SELECT TOP 1 1 FROM {0}"
     };
 

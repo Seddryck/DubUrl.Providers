@@ -8,6 +8,14 @@ internal sealed class ProviderTableSqlRenderer : TableSqlRenderer
     public const string FetchOne = "SELECT 1 FROM {0} FETCH FIRST 1 ROW ONLY";
     public const string TopAll = "SELECT TOP 1 * FROM {0}";
 
+    public const string CountAll = "SELECT COUNT(*) FROM {0}";
+    public const string CountBig = "SELECT COUNT_BIG(*) FROM {0}";
+
+    public string? CountRowsQuery { get; init; }
+
+    public override string RenderCountRows(string table)
+        => CountRowsQuery is null ? base.RenderCountRows(table) : Format(CountRowsQuery, table);
+
     public string? HasRowsQuery { get; init; }
 
     public override string RenderHasRows(string table)
