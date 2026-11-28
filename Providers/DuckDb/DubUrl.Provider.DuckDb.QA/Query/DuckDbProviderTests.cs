@@ -19,6 +19,31 @@ public sealed class DuckDbProviderTests : ProviderContract
         Assert.That(await database.Table("duburl_missing_table_probe").ExistsAsync(), Is.False);
     }
 
+    [Test]
+    public async Task TableTruncate_EmptiesOnlyTheTargetTable()
+    {
+        await using var source = new ConnectionSourceUrl("duckdb://memory").Create(new()
+        {
+            ReuseMode = ConnectionReuseMode.RetainedExclusive
+        });
+        await using var database = new DatabaseUrl(source);
+        await using (await database.ExecuteReaderAsync("CREATE TABLE target (item INTEGER)")) { }
+        await using (await database.ExecuteReaderAsync("CREATE TABLE other_table (item INTEGER)")) { }
+        await using (await database.ExecuteReaderAsync("INSERT INTO target VALUES (1), (2)")) { }
+        await using (await database.ExecuteReaderAsync("INSERT INTO other_table VALUES (3)")) { }
+
+        var target = database.Table("target");
+        Assert.That(await target.CountRowsAsync(), Is.EqualTo(2));
+        await target.TruncateAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(target.Exists(), Is.True);
+            Assert.That(target.HasRows(), Is.False);
+            Assert.That(database.Table("other_table").CountRows(), Is.EqualTo(1));
+        });
+    }
+
     protected override bool SupportsSchemaDiscovery => true;
     protected override bool SupportsBulkCopy => true;
     protected override string ConnectionUrl => DuckDbTestDatabase.ConnectionUrl;

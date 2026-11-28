@@ -42,6 +42,7 @@ public class CockRoachDialect : BaseDialect
 
     public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
     {
+        TruncateQuery = "TRUNCATE TABLE {0} RESTRICT",
         CountRowsQuery = ProviderTableSqlRenderer.CountAll,
         HasRowsQuery = ProviderTableSqlRenderer.LimitOne
     };

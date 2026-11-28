@@ -44,6 +44,7 @@ public class QuestDbDialect : BaseDialect
 
     public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
     {
+        TruncateQuery = ProviderTableSqlRenderer.TruncateTable,
         CountRowsQuery = "SELECT COUNT() FROM {0}",
         HasRowsQuery = ProviderTableSqlRenderer.LimitOne
     };

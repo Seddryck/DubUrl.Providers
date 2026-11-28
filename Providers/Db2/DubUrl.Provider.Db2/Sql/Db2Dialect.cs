@@ -38,6 +38,7 @@ public class Db2Dialect : BaseDialect
 
     public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
     {
+        TruncateQuery = "TRUNCATE TABLE {0} IMMEDIATE",
         CountRowsQuery = ProviderTableSqlRenderer.CountBig,
         HasRowsQuery = ProviderTableSqlRenderer.FetchOne
     };

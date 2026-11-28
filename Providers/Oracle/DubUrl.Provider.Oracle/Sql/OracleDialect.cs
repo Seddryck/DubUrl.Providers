@@ -96,6 +96,7 @@ public class OracleDialect : BaseDialect
 
     public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
     {
+        TruncateQuery = ProviderTableSqlRenderer.TruncateTable,
         CountRowsQuery = ProviderTableSqlRenderer.CountAll,
         HasRowsQuery = "SELECT 1 FROM {0} WHERE ROWNUM <= 1"
     };
