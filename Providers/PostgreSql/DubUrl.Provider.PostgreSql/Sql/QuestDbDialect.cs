@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Provider.PostgreSql.Schema.Generation;
 using DubUrl.Provider.PostgreSql.Sql.Functions;
 using DubUrl.Provider.PostgreSql.Sql.Rendering;
@@ -24,6 +25,14 @@ namespace DubUrl.Provider.PostgreSql.Sql;
 [ParentLanguage<SqlLanguage>]
 public class QuestDbDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
+            $"dateadd('{unit[0]}', -{context.Bind(context.Predicate.Amount)}, {context.Bind(context.Predicate.AsOf.UtcDateTime)})"),
+        _ => base.RenderPredicate(context)
+    };
+
     public override ISchemaSqlRenderer SchemaSqlRenderer => QuestDbSchemaSqlRenderer.Default;
 
     public override DialectCapabilities Capabilities { get; } = QuestDbSchemaCapabilities.Create();

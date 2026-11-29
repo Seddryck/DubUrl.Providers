@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Querying;
 using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
@@ -21,6 +22,15 @@ namespace DubUrl.Provider.Db2.Sql;
 [ParentLanguage<SqlLanguage>]
 public class Db2Dialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
+            $"ADD_{unit}S({context.Bind(context.Predicate.AsOf.UtcDateTime)}, -{context.Bind(context.Predicate.Amount)})"),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.LowerLike(context),
+        _ => base.RenderPredicate(context)
+    };
+
     internal Version? LuwVersion { get; private set; }
 
     /// <summary>Qualifies typed defaults for Db2 LUW. Db2 for i and z/OS use separate rules.</summary>

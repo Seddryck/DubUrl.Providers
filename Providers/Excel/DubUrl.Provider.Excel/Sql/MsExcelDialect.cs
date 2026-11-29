@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 ﻿using DubUrl.Querying;
 using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
@@ -19,6 +20,13 @@ namespace DubUrl.Provider.Excel.Sql;
 [ParentLanguage<SqlLanguage>]
 public class MsExcelDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.BoundUtcWindow(context),
+        _ => base.RenderPredicate(context)
+    };
+
     public override string RenderTableName(SchemaSqlObjectName table)
         => ProviderTableNames.RenderFile(table);
 

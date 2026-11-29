@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Provider.Hive.Sql.Rendering;
 using DubUrl.Querying;
 using DubUrl.Provider.Shared;
@@ -17,6 +18,13 @@ namespace DubUrl.Provider.Hive.Sql;
 [ParentLanguage<SqlLanguage>]
 public sealed class HiveDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => $"{context.Column} <=> {context.Operand()}",
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.BoundUtcWindow(context),
+        _ => base.RenderPredicate(context)
+    };
+
     public override ISchemaSqlRenderer SchemaSqlRenderer => HiveSchemaSqlRenderer.Instance;
     public override DialectCapabilities Capabilities => base.Capabilities with { SupportsComments = true };
 

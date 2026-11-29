@@ -1,3 +1,5 @@
+using DubUrl.Querying.Templating;
+using DubUrl.Provider.Shared;
 using System.Text;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
@@ -15,6 +17,13 @@ namespace DubUrl.Provider.Spark.Sql;
 [ParentLanguage<SqlLanguage>]
 public sealed class DatabricksSqlDialect : SparkSqlDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
+            $"timestampadd({unit}, -{context.Bind(context.Predicate.Amount)}, {context.Bind(context.Predicate.AsOf.UtcDateTime)})"),
+        _ => base.RenderPredicate(context)
+    };
+
     private static readonly SparkCatalogNameRules UnityCatalogRules = new(StringComparer.OrdinalIgnoreCase, 1, IsUnityCatalogName);
 
     internal DatabricksSqlDialect(ILanguage language, string[] aliases, IRenderer renderer, ICaster[] casters,

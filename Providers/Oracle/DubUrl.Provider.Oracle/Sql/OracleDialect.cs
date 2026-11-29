@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Provider.Oracle.Schema.Generation;
 using DubUrl.Provider.Oracle.Sql.Rendering;
 using DubUrl.Querying;
@@ -23,6 +24,15 @@ namespace DubUrl.Provider.Oracle.Sql;
 [ParentLanguage<SqlLanguage>]
 public class OracleDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
+            $"{context.Bind(context.Predicate.AsOf)} - NUMTODSINTERVAL({context.Bind(context.Predicate.Amount)}, '{unit}')", withOffset: true),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.LowerLike(context),
+        _ => base.RenderPredicate(context)
+    };
+
     internal Version? ServerVersion { get; private set; }
     internal Version? CompatibilityVersion { get; private set; }
     private static readonly Version LongIdentifierBaseline = new(12, 2);

@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Dialects.Casters;
@@ -19,6 +20,14 @@ public sealed record SparkCatalogNameRules(StringComparer Comparer, int? MaxName
 [ParentLanguage<SqlLanguage>]
 public class SparkSqlDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => $"{context.Column} <=> {context.Operand()}",
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.BoundUtcWindow(context),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.ILike(context),
+        _ => base.RenderPredicate(context)
+    };
+
     private const string SessionCatalog = "spark_catalog";
     private static readonly SparkCatalogNameRules SessionCatalogRules = new(StringComparer.OrdinalIgnoreCase, 1,
         name => name.All(character => char.IsAsciiLetterOrDigit(character) || character == '_'));

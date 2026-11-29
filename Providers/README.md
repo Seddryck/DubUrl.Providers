@@ -121,3 +121,51 @@ Provider references include [PostgreSQL](https://www.postgresql.org/docs/current
 [Oracle](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/TRUNCATE-TABLE.html),
 [DuckDB](https://duckdb.org/docs/lts/sql/statements/delete), and
 [Trino](https://trino.io/docs/current/language/sql-support.html).
+
+## SQL template predicates
+
+A predicate is enabled only when its dialect renders the portable contract. Unknown
+or disabled predicates fail during template rendering. The selected connector
+still determines parameter markers and ordering.
+
+`NullSafeEquals` uses native null-safe operators for PostgreSQL, TimescaleDB,
+CockroachDB, DuckDB, Firebird, Snowflake, Trino, MySQL, MariaDB, SingleStore,
+Spark, Databricks, and Hive. SQLite uses `IS`. SQL Server uses its native
+operator when configured for SQL Server 2022 or later. The portable guarded
+comparison is used otherwise, including for Db2, Drill, Oracle, CrateDB,
+QuestDB, Teradata, Access, Excel, and delimited text. Operands must be comparable
+on the route in use. ADOMD languages do not use this SQL template contract.
+
+`JsonPathExists` supports bound paths on PostgreSQL, TimescaleDB, supported
+CockroachDB versions with JSONPath, MySQL, MariaDB, SQLite with JSON functions,
+DuckDB, Snowflake VARIANT, and SQL Server 2022 or Azure SQL with
+`JSON_PATH_EXISTS`. Use JSON-compatible columns, `jsonb` for PostgreSQL-family
+engines, and semi-structured VARIANT for Snowflake. Snowflake's root path is an
+SQL NULL check. PostgreSQL-family paths use strict traversal with absent items
+treated as missing. Invalid documents can still raise engine errors.
+
+Other dialects report unsupported. Some require a path literal or a different
+JSON storage model. Runtime paths use bound parameters on the enabled dialects.
+
+`WithinLast` accepts an explicit anchor, a nonnegative whole count, and a
+`SqlTimeUnit` of Seconds, Minutes, Hours, Days, Months, or Years. Where supported,
+providers use native arithmetic for seconds, minutes, and hours. Days are 24 hours.
+Months and years use the UTC calendar and clamp to the last valid day of the target
+month. All providers bind both UTC endpoints for days, months, and years.
+Timestamp columns must contain UTC instants or UTC-normalized civil timestamps.
+For a zone-less timestamp, configure the provider's session and storage convention
+for UTC. SQLite uses lexically ordered UTC TEXT with
+`yyyy-MM-dd HH:mm:ss.fffffff` for both the stored values and bounds.
+Access, CrateDB, Drill, Excel, Hive, Spark, and Teradata use client-computed UTC
+bounds. Those routes require a timestamp type comparable to the connector's
+bound datetime values. Delimited text and ADOMD do not enable this helper.
+
+`LikeIgnoreCase` uses each supported dialect's native matching or lowercase
+functions. PostgreSQL, TimescaleDB, CockroachDB, DuckDB, Snowflake, Spark, and
+Databricks use ILIKE. Db2, Firebird, Oracle, Teradata, and Trino use LOWER and
+LIKE. SQL Server uses `Latin1_General_100_CI_AS` and quotes bracket wildcards.
+MySQL and MariaDB use Unicode lowercase with the `utf8mb4_bin` collation.
+SingleStore translates the portable escape character to its backslash LIKE syntax.
+SQLite uses the standard ASCII-insensitive LIKE configuration. Locale, Unicode
+case-folding, collations, and the handling of empty strings follow the engine.
+The other dialects currently report unsupported.

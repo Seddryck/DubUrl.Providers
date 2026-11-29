@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Provider.Sqlite.Schema.Generation;
 using DubUrl.Provider.Sqlite.Sql.Functions;
 using DubUrl.Provider.Sqlite.Sql.Rendering;
@@ -29,6 +30,15 @@ namespace DubUrl.Provider.Sqlite.Sql;
 [ParentLanguage<SqlLanguage>]
 public class SqliteDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => $"{context.Column} IS {context.Operand()}",
+        SqlPredicateKind.JsonPathExists => $"json_type({context.Column}, {context.Operand()}) IS NOT NULL",
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.SqliteWindow(context),
+        SqlPredicateKind.LikeIgnoreCase => $"{context.Column} LIKE {context.Bind(new TemplateParameter(context.Predicate.Value, System.Data.DbType.String))} ESCAPE '!'",
+        _ => base.RenderPredicate(context)
+    };
+
     public override ISchemaSqlRenderer SchemaSqlRenderer => SqliteSchemaSqlRenderer.Default;
 
     public override DialectCapabilities Capabilities { get; } = SqliteSchemaCapabilities.Create();

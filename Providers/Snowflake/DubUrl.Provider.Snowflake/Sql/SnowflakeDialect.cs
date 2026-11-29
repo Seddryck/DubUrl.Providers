@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Provider.Snowflake.Schema.Generation;
 using DubUrl.Querying;
 using DubUrl.Provider.Shared;
@@ -20,6 +21,16 @@ namespace DubUrl.Provider.Snowflake.Sql;
 [ParentLanguage<SqlLanguage>]
 public class SnowflakeDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",
+        SqlPredicateKind.JsonPathExists => ProviderPredicateSql.SnowflakeJsonPathExists(context),
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
+            $"DATEADD({unit}, -{context.Bind(context.Predicate.Amount)}, {context.Bind(context.Predicate.AsOf.UtcDateTime)})"),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.ILike(context),
+        _ => base.RenderPredicate(context)
+    };
+
     internal bool UsesStandardTableDefaults { get; private set; }
 
     /// <summary>Opts into the documented defaults for Snowflake standard tables.</summary>
