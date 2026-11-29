@@ -121,3 +121,17 @@ Provider references include [PostgreSQL](https://www.postgresql.org/docs/current
 [Oracle](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/TRUNCATE-TABLE.html),
 [DuckDB](https://duckdb.org/docs/lts/sql/statements/delete), and
 [Trino](https://trino.io/docs/current/language/sql-support.html).
+
+## SQL template predicates
+
+A predicate is enabled only when its dialect renders the portable contract. Unknown
+or disabled predicates fail during template rendering. The selected connector
+still determines parameter markers and ordering.
+
+`NullSafeEquals` uses native null-safe operators for PostgreSQL, TimescaleDB,
+CockroachDB, DuckDB, Firebird, Snowflake, Trino, MySQL, MariaDB, SingleStore,
+Spark, Databricks, and Hive. SQLite uses `IS`. SQL Server uses its native
+operator when configured for SQL Server 2022 or later. The portable guarded
+comparison is used otherwise, including for Db2, Drill, Oracle, CrateDB,
+QuestDB, Teradata, Access, Excel, and delimited text. Operands must be comparable
+on the route in use. ADOMD languages do not use this SQL template contract.

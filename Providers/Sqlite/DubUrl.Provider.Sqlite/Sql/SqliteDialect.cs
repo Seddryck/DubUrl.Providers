@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Provider.Sqlite.Schema.Generation;
 using DubUrl.Provider.Sqlite.Sql.Functions;
 using DubUrl.Provider.Sqlite.Sql.Rendering;
@@ -29,6 +30,12 @@ namespace DubUrl.Provider.Sqlite.Sql;
 [ParentLanguage<SqlLanguage>]
 public class SqliteDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => $"{context.Column} IS {context.Operand()}",
+        _ => base.RenderPredicate(context)
+    };
+
     public override ISchemaSqlRenderer SchemaSqlRenderer => SqliteSchemaSqlRenderer.Default;
 
     public override DialectCapabilities Capabilities { get; } = SqliteSchemaCapabilities.Create();

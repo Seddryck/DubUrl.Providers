@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 ﻿using System.Data;
 using DubUrl.Provider.Access.Sql.Rendering;
 using DubUrl.Querying;
@@ -21,6 +22,12 @@ namespace DubUrl.Provider.Access.Sql;
 [ParentLanguage<SqlLanguage>]
 public class MsAccessDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),
+        _ => base.RenderPredicate(context)
+    };
+
     internal bool UsesAceOleDb { get; private set; }
 
     /// <summary>Qualifies ACE OLE DB CREATE TABLE defaults. The default Access dialect also serves ODBC.</summary>

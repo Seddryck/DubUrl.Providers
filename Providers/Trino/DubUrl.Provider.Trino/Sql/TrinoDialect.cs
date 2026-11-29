@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Provider.Trino.Sql.Casting;
 using DubUrl.Provider.Trino.Sql.Rendering;
 using DubUrl.Querying;
@@ -26,6 +27,12 @@ namespace DubUrl.Provider.Trino.Sql;
 [ParentLanguage<SqlLanguage>]
 public class TrinoDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",
+        _ => base.RenderPredicate(context)
+    };
+
     public override DialectCapabilities Capabilities { get; } = new() { SupportsComments = true };
 
     public override string RenderTableName(SchemaSqlObjectName table)

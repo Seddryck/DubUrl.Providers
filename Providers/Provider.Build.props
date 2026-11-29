@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Tests\**\*.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Shared\ProviderPredicateSql.cs" Link="Sql\ProviderPredicateSql.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Shared\ProviderTableSqlRenderer.cs" Link="Sql\ProviderTableSqlRenderer.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Shared\ProviderTableNames.cs" Link="Sql\ProviderTableNames.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Shared\ProviderSchemaDiagnostics.cs"

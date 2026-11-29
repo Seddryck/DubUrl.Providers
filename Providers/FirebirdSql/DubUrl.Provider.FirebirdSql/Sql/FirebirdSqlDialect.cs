@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Provider.FirebirdSql.Sql.Functions;
 using DubUrl.Provider.FirebirdSql.Sql.Rendering;
 using DubUrl.Provider.FirebirdSql.Sql.Types;
@@ -24,6 +25,12 @@ namespace DubUrl.Provider.FirebirdSql.Sql;
 [ParentLanguage<SqlLanguage>]
 public class FirebirdSqlDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",
+        _ => base.RenderPredicate(context)
+    };
+
     internal Version? ServerVersion { get; private set; }
 
     /// <summary>Sets the Firebird server version for typed column-default planning.</summary>

@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Provider.Teradata.Schema.Generation;
 using DubUrl.Querying;
 using DubUrl.Provider.Shared;
@@ -20,6 +21,12 @@ namespace DubUrl.Provider.Teradata.Sql;
 [ParentLanguage<SqlLanguage>]
 public class TeradataDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),
+        _ => base.RenderPredicate(context)
+    };
+
     internal Version? VantageVersion { get; private set; }
 
     /// <summary>Qualifies typed defaults against the documented Teradata Vantage syntax.</summary>

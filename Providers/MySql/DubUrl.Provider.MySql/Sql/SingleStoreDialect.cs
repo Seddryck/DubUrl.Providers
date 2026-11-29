@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Provider.MySql.Schema.Generation;
 using DubUrl.Provider.MySql.Sql.Rendering;
 using DubUrl.Querying;
@@ -24,6 +25,12 @@ namespace DubUrl.Provider.MySql.Sql;
 [ParentLanguage<SqlLanguage>]
 public class SingleStoreDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => $"{context.Column} <=> {context.Operand()}",
+        _ => base.RenderPredicate(context)
+    };
+
     public override ISchemaSqlRenderer SchemaSqlRenderer => SingleStoreSchemaSqlRenderer.Default;
 
     internal Version? ServerVersion { get; private set; }

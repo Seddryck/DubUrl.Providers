@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Provider.SqlServer.Schema.Generation;
 using DubUrl.Provider.SqlServer.Sql.Functions;
 using DubUrl.Provider.SqlServer.Sql.Rendering;
@@ -27,6 +28,12 @@ namespace DubUrl.Provider.SqlServer.Sql;
 [ParentLanguage<SqlLanguage>]
 public class TSqlDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => ServerVersion is { Major: >= 16 } ? $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}" : ProviderPredicateSql.NullSafeEquals(context),
+        _ => base.RenderPredicate(context)
+    };
+
     public override ISchemaSqlRenderer SchemaSqlRenderer => TSqlSchemaSqlRenderer.Default;
 
     internal Version? ServerVersion { get; private set; }

@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 ﻿using DubUrl.Querying;
 using DubUrl.Provider.Shared;
 using DubUrl.Querying.Dialects;
@@ -19,6 +20,12 @@ namespace DubUrl.Provider.Drill.Sql;
 [ParentLanguage<SqlLanguage>]
 public class DrillDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),
+        _ => base.RenderPredicate(context)
+    };
+
     public override TableSqlRenderer TableSqlRenderer { get; } = new ProviderTableSqlRenderer
     {
         CountRowsQuery = ProviderTableSqlRenderer.CountAll,

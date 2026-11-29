@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.ProviderTesting;
 using DubUrl.Providers.QA.Contracts.Connection;
 using DubUrl.Providers.QA.Contracts.Query;
@@ -9,6 +10,27 @@ namespace DubUrl.Provider.Sqlite.QA.Query;
 [Category("Sqlite")]
 public sealed class SqliteProviderTests : ProviderContract
 {
+    [TestCase(null, 1, 2)]
+    [TestCase("alpha", 2, 1)]
+    [TestCase("absent", 0, 3)]
+    public void PredicateTemplate_NullSafeEqualsAndNegation(string? value, int matched, int rejected)
+    {
+        const string data = "SELECT 1 AS id, CAST(NULL AS VARCHAR(20)) AS filter_value UNION ALL SELECT 2, 'alpha' UNION ALL SELECT 3, 'alpha'";
+        var predicate = SqlPredicate.NullSafeEquals(new SqlColumn("filter_value"), new TemplateParameter(value, System.Data.DbType.String));
+
+        Assert.That(ReadPredicateRows(data, predicate), Is.EqualTo(matched));
+        Assert.That(ReadPredicateRows(data, predicate, negate: true), Is.EqualTo(rejected));
+    }
+
+    private int ReadPredicateRows(string data, SqlPredicate predicate, bool negate = false)
+    {
+        using var database = new DatabaseUrl(ConnectionUrl);
+        var sql = $"SELECT id FROM ({data}) AS inputs WHERE " + (negate ? "NOT " : string.Empty)
+            + "$filter; format=\"predicate\"$";
+        return database.ReadMultiple(database.CreateTemplate(sql),
+            new Dictionary<string, object?> { ["filter"] = predicate }).Count();
+    }
+
     [Test]
     public async Task TableExists_UsesQueryAndRecognizesMissingTarget()
     {

@@ -1,3 +1,4 @@
+using DubUrl.Querying.Templating;
 using DubUrl.Provider.MySql.Schema.Generation;
 using DubUrl.Provider.MySql.Sql.Functions;
 using DubUrl.Provider.MySql.Sql.Rendering;
@@ -26,6 +27,12 @@ namespace DubUrl.Provider.MySql.Sql;
 [ParentLanguage<SqlLanguage>]
 public class MySqlDialect : BaseDialect
 {
+    public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
+    {
+        SqlPredicateKind.NullSafeEquals => $"{context.Column} <=> {context.Operand()}",
+        _ => base.RenderPredicate(context)
+    };
+
     public override ISchemaSqlRenderer SchemaSqlRenderer => MySqlSchemaSqlRenderer.Default;
 
     internal Version? InnoDbVersion { get; private set; }
