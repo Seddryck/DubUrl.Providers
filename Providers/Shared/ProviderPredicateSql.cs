@@ -26,4 +26,41 @@ internal static class ProviderPredicateSql
         var nativePath = path[1] == '.' ? path[2..] : path[1..];
         return $"GET_PATH({context.Column}, {context.Bind(nativePath)}) IS NOT NULL";
     }
+
+    // Use native arithmetic for sub-day durations. Binding the other endpoints preserves
+    // 24-hour days and UTC calendar clamping across server time zones and SQL dialects.
+    internal static string Window(SqlPredicateContext context, Func<string, string> lowerBound, bool withOffset = false)
+    {
+        var unit = context.Predicate.Unit switch
+        {
+            SqlTimeUnit.Seconds => "second",
+            SqlTimeUnit.Minutes => "minute",
+            SqlTimeUnit.Hours => "hour",
+            _ => null
+        };
+        if (unit is null)
+            return BoundUtcWindow(context, withOffset);
+
+        return $"{context.Column} >= {lowerBound(unit)} AND {context.Column} < {context.Bind(Timestamp(context.Predicate.AsOf, withOffset))}";
+    }
+
+    internal static string IntervalWindow(SqlPredicateContext context, bool withOffset)
+        => Window(context, unit => $"{context.Bind(Timestamp(context.Predicate.AsOf, withOffset))} "
+            + $"- {context.Bind(context.Predicate.Amount)} * INTERVAL '1 {unit}'", withOffset);
+
+    internal static string BoundUtcWindow(SqlPredicateContext context, bool withOffset = false)
+        => $"{context.Column} >= {context.Bind(Timestamp(context.Predicate.Start, withOffset))} "
+            + $"AND {context.Column} < {context.Bind(Timestamp(context.Predicate.AsOf, withOffset))}";
+
+    private static object Timestamp(DateTimeOffset value, bool withOffset)
+        => withOffset ? (object)value : value.UtcDateTime;
+
+    internal static string SqliteWindow(SqlPredicateContext context)
+    {
+        // SQLite TEXT timestamps compare lexically; require the same fixed-width UTC encoding in storage.
+        static string Encode(DateTimeOffset value)
+            => value.ToString("yyyy-MM-dd HH:mm:ss.fffffff", CultureInfo.InvariantCulture);
+
+        return $"{context.Column} >= {context.Bind(Encode(context.Predicate.Start))} AND {context.Column} < {context.Bind(Encode(context.Predicate.AsOf))}";
+    }
 }

@@ -28,6 +28,8 @@ public class FirebirdSqlDialect : BaseDialect
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
+            $"DATEADD({unit}, -{context.Bind(context.Predicate.Amount)}, CAST({context.Bind(context.Predicate.AsOf.UtcDateTime)} AS TIMESTAMP))"),
         _ => base.RenderPredicate(context)
     };
 

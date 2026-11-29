@@ -25,6 +25,8 @@ public class Db2Dialect : BaseDialect
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
+            $"ADD_{unit}S({context.Bind(context.Predicate.AsOf.UtcDateTime)}, -{context.Bind(context.Predicate.Amount)})"),
         _ => base.RenderPredicate(context)
     };
 

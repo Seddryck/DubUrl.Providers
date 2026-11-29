@@ -40,6 +40,31 @@ public sealed class SqliteProviderTests : ProviderContract
         Assert.That(ReadPredicateRows(data, predicate, negate: true), Is.EqualTo(rejected));
     }
 
+    [TestCase(7200, SqlTimeUnit.Seconds, 2)]
+    [TestCase(120, SqlTimeUnit.Minutes, 2)]
+    [TestCase(2, SqlTimeUnit.Hours, 2)]
+    [TestCase(1, SqlTimeUnit.Days, 4)]
+    [TestCase(1, SqlTimeUnit.Months, 5)]
+    [TestCase(1, SqlTimeUnit.Years, 6)]
+    [TestCase(0, SqlTimeUnit.Years, 0)]
+    public void PredicateTemplate_WithinLast(int amount, SqlTimeUnit unit, int matched)
+    {
+        const string data = """
+            SELECT 1 AS id, '2024-03-10 06:59:59.9990000' AS filter_value
+            UNION ALL SELECT 2, '2024-03-10 07:00:00.0000000'
+            UNION ALL SELECT 3, '2024-03-10 08:59:59.9990000'
+            UNION ALL SELECT 4, '2024-03-10 09:00:00.0000000'
+            UNION ALL SELECT 5, NULL
+            UNION ALL SELECT 6, '2024-03-09 09:00:00.0000000'
+            UNION ALL SELECT 7, '2024-02-10 09:00:00.0000000'
+            UNION ALL SELECT 8, '2023-03-10 09:00:00.0000000'
+            """;
+        var anchor = new DateTimeOffset(2024, 3, 10, 5, 0, 0, TimeSpan.FromHours(-4));
+        var predicate = SqlPredicate.WithinLast(new SqlColumn("filter_value"), amount, unit, anchor);
+
+        Assert.That(ReadPredicateRows(data, predicate), Is.EqualTo(matched));
+    }
+
     private int ReadPredicateRows(string data, SqlPredicate predicate, bool negate = false)
     {
         using var database = new DatabaseUrl(ConnectionUrl);

@@ -25,6 +25,8 @@ public class SnowflakeDialect : BaseDialect
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",
         SqlPredicateKind.JsonPathExists => ProviderPredicateSql.SnowflakeJsonPathExists(context),
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
+            $"DATEADD({unit}, -{context.Bind(context.Predicate.Amount)}, {context.Bind(context.Predicate.AsOf.UtcDateTime)})"),
         _ => base.RenderPredicate(context)
     };
 

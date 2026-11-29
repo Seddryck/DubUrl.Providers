@@ -146,3 +146,16 @@ treated as missing. Invalid documents can still raise engine errors.
 
 Other dialects report unsupported. Some require a path literal or a different
 JSON storage model. Runtime paths use bound parameters on the enabled dialects.
+
+`WithinLast` accepts an explicit anchor, a nonnegative whole count, and a
+`SqlTimeUnit` of Seconds, Minutes, Hours, Days, Months, or Years. Where supported,
+providers use native arithmetic for seconds, minutes, and hours. Days are 24 hours.
+Months and years use the UTC calendar and clamp to the last valid day of the target
+month. All providers bind both UTC endpoints for days, months, and years.
+Timestamp columns must contain UTC instants or UTC-normalized civil timestamps.
+For a zone-less timestamp, configure the provider's session and storage convention
+for UTC. SQLite uses lexically ordered UTC TEXT with
+`yyyy-MM-dd HH:mm:ss.fffffff` for both the stored values and bounds.
+Access, CrateDB, Drill, Excel, Hive, Spark, and Teradata use client-computed UTC
+bounds. Those routes require a timestamp type comparable to the connector's
+bound datetime values. Delimited text and ADOMD do not enable this helper.

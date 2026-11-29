@@ -23,6 +23,7 @@ public class SparkSqlDialect : BaseDialect
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} <=> {context.Operand()}",
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.BoundUtcWindow(context),
         _ => base.RenderPredicate(context)
     };
 

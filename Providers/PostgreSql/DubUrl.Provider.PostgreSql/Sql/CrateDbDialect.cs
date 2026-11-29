@@ -30,6 +30,7 @@ public class CrateDbDialect : BaseDialect
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.BoundUtcWindow(context),
         _ => base.RenderPredicate(context)
     };
 

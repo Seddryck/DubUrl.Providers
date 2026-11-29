@@ -28,6 +28,8 @@ public class SingleStoreDialect : BaseDialect
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} <=> {context.Operand()}",
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
+            $"TIMESTAMPADD({unit}, -{context.Bind(context.Predicate.Amount)}, {context.Bind(context.Predicate.AsOf.UtcDateTime)})"),
         _ => base.RenderPredicate(context)
     };
 

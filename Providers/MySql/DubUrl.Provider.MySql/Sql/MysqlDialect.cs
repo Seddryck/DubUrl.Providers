@@ -31,6 +31,8 @@ public class MySqlDialect : BaseDialect
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} <=> {context.Operand()}",
         SqlPredicateKind.JsonPathExists => $"COALESCE(JSON_CONTAINS_PATH({context.Column}, 'one', {context.Operand()}), 0) = 1",
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
+            $"DATE_SUB({context.Bind(context.Predicate.AsOf.UtcDateTime)}, INTERVAL {context.Bind(context.Predicate.Amount)} {unit})"),
         _ => base.RenderPredicate(context)
     };
 

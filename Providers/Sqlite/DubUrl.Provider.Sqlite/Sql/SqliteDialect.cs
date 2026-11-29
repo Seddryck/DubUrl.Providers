@@ -34,6 +34,7 @@ public class SqliteDialect : BaseDialect
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS {context.Operand()}",
         SqlPredicateKind.JsonPathExists => $"json_type({context.Column}, {context.Operand()}) IS NOT NULL",
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.SqliteWindow(context),
         _ => base.RenderPredicate(context)
     };
 

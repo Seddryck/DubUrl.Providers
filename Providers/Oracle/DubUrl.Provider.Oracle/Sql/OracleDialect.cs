@@ -27,6 +27,8 @@ public class OracleDialect : BaseDialect
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
+            $"{context.Bind(context.Predicate.AsOf)} - NUMTODSINTERVAL({context.Bind(context.Predicate.Amount)}, '{unit}')", withOffset: true),
         _ => base.RenderPredicate(context)
     };
 

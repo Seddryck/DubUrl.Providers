@@ -30,6 +30,8 @@ public class TrinoDialect : BaseDialect
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",
+        SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
+            $"date_add('{unit}', -{context.Bind(context.Predicate.Amount)}, {context.Bind(context.Predicate.AsOf.UtcDateTime)})"),
         _ => base.RenderPredicate(context)
     };
 
