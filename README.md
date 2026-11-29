@@ -50,8 +50,8 @@ command.CommandText = "SELECT 42";
 var result = await command.ExecuteScalarAsync();
 ```
 
-Run `CREATE EXTERNAL TABLE` in the open session to query a local Parquet, CSV, or
-JSON file. Each open connection has its own catalog, which is released on close.
+Each open connection has its own session and catalog. Closing the connection
+releases both.
 
 ## Databricks OAuth over ODBC
 

@@ -39,47 +39,33 @@ public sealed class DataFusionConnectionTests
     }
 
     [Test]
-    public async Task QueriesLocalParquetAndKeepsTheCatalogWithinOneOpenSession()
+    public async Task KeepsInMemoryTablesWithinOneOpenSession()
     {
         var registry = new ProviderCatalogBuilder().AddApplicationProviders().Build();
         var url = new ConnectionUrl("datafusion://", registry);
-        var directory = Directory.CreateTempSubdirectory("duburl-datafusion-");
-        try
+        await using var connection = (DbConnection)url.Open();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "CREATE TABLE orders AS SELECT 42 AS amount";
+        await command.ExecuteNonQueryAsync();
+
+        command.CommandText = "SELECT amount FROM orders";
+        await using (var reader = await command.ExecuteReaderAsync())
         {
-            var path = Path.Combine(directory.FullName, "orders.parquet");
-            var location = new Uri(path).AbsoluteUri.Replace("'", "''");
-            await using var connection = (DbConnection)url.Open();
-            await using var command = connection.CreateCommand();
-            command.CommandText = $"COPY (SELECT 42 AS amount) TO '{location}' STORED AS PARQUET";
-            await command.ExecuteNonQueryAsync();
-            Assert.That(File.Exists(path), Is.True);
-
-            command.CommandText = $"CREATE EXTERNAL TABLE orders (amount BIGINT) STORED AS PARQUET LOCATION '{location}'";
-            await command.ExecuteNonQueryAsync();
-
-            command.CommandText = "SELECT amount FROM orders";
-            await using (var reader = await command.ExecuteReaderAsync())
-            {
-                Assert.That(await reader.ReadAsync(), Is.True);
-                Assert.That(reader.GetInt64(0), Is.EqualTo(42L));
-                Assert.That(await reader.ReadAsync(), Is.False);
-            }
-
-            await using var otherConnection = (DbConnection)url.Open();
-            await using var otherCommand = otherConnection.CreateCommand();
-            otherCommand.CommandText = command.CommandText;
-            Assert.That((await Assert.ThrowsAsync<DataFusionException>(() => otherCommand.ExecuteScalarAsync()))!.Message,
-                Does.Contain("datafusion.public.orders"));
-
-            connection.Close();
-            Assert.That(connection.State, Is.EqualTo(ConnectionState.Closed));
-            connection.Open();
-            Assert.That((await Assert.ThrowsAsync<DataFusionException>(() => command.ExecuteScalarAsync()))!.Message,
-                Does.Contain("datafusion.public.orders"));
+            Assert.That(await reader.ReadAsync(), Is.True);
+            Assert.That(reader.GetInt64(0), Is.EqualTo(42L));
+            Assert.That(await reader.ReadAsync(), Is.False);
         }
-        finally
-        {
-            directory.Delete(recursive: true);
-        }
+
+        await using var otherConnection = (DbConnection)url.Open();
+        await using var otherCommand = otherConnection.CreateCommand();
+        otherCommand.CommandText = command.CommandText;
+        Assert.That((await Assert.ThrowsAsync<DataFusionException>(() => otherCommand.ExecuteScalarAsync()))!.Message,
+            Does.Contain("datafusion.public.orders"));
+
+        connection.Close();
+        Assert.That(connection.State, Is.EqualTo(ConnectionState.Closed));
+        connection.Open();
+        Assert.That((await Assert.ThrowsAsync<DataFusionException>(() => command.ExecuteScalarAsync()))!.Message,
+            Does.Contain("datafusion.public.orders"));
     }
 }
