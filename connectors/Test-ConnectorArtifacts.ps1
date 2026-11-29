@@ -149,6 +149,42 @@ foreach ($entry in $entries) {
         $dependencyReader = [IO.StreamReader]::new($archive.GetEntry($dependencyFile).Open())
         try { $dependencyDocument = $dependencyReader.ReadToEnd() | ConvertFrom-Json -AsHashtable }
         finally { $dependencyReader.Dispose() }
+        if ($entry.provider -ceq 'sqlserver-sqlclient') {
+            [xml] $buildProperties = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../Directory.Build.props') -Raw
+            $sqlClientVersion = $buildProperties.SelectSingleNode('/Project/PropertyGroup/SqlClientVersion').InnerText
+            foreach ($package in @('Microsoft.Data.SqlClient', 'Microsoft.Data.SqlClient.Extensions.Azure')) {
+                $versions = @($dependencyDocument.libraries.Keys | Where-Object { $_ -clike "$package/*" })
+                if ($versions.Count -ne 1 -or $versions[0] -cne "$package/$sqlClientVersion") {
+                    throw "The SQL Server connector must include $package $sqlClientVersion."
+                }
+            }
+            $requiredAssets = @(
+                'Microsoft.Data.SqlClient.dll'
+                'Microsoft.Data.SqlClient.Extensions.Azure.dll'
+                'Microsoft.Data.SqlClient.Extensions.Abstractions.dll'
+                'Microsoft.Data.SqlClient.Internal.Logging.dll'
+                'Azure.Core.dll'
+                'Azure.Identity.dll'
+                'Microsoft.Identity.Client.dll'
+                'Microsoft.Identity.Client.Broker.dll'
+                'Microsoft.Identity.Client.Extensions.Msal.dll'
+                'Microsoft.Identity.Client.NativeInterop.dll'
+                'runtimes/win/lib/net8.0/Microsoft.Data.SqlClient.dll'
+                'runtimes/unix/lib/net8.0/Microsoft.Data.SqlClient.dll'
+                'runtimes/win-arm64/native/Microsoft.Data.SqlClient.SNI.dll'
+                'runtimes/win-x64/native/Microsoft.Data.SqlClient.SNI.dll'
+                'runtimes/win-x86/native/Microsoft.Data.SqlClient.SNI.dll'
+                'runtimes/win-x86/native/msalruntime_x86.dll'
+                'runtimes/win-x64/native/msalruntime.dll'
+                'runtimes/win-arm64/native/msalruntime_arm64.dll'
+                'runtimes/linux-x64/native/libmsalruntime.so'
+                'runtimes/osx-x64/native/msalruntime.dylib'
+                'runtimes/osx-arm64/native/msalruntime_arm64.dylib'
+            )
+            foreach ($asset in $requiredAssets) {
+                if ($archivePaths -cnotcontains $asset) { throw "The SQL Server connector is missing '$asset'." }
+            }
+        }
         $anchorName = [IO.Path]::GetFileNameWithoutExtension($manifest.assembly)
         $anchorKey = @($dependencyDocument.libraries.Keys | Where-Object { $_.StartsWith("$anchorName/") })
         if ($anchorKey.Count -ne 1 -or @($dependencyDocument.libraries.Keys | Where-Object { $_ -like 'ConnectorDependencies/*' }).Count) {

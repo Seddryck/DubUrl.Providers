@@ -4,6 +4,7 @@ using DubUrl.Parsing;
 using DubUrl.Rewriting;
 using DubUrl.BulkCopy;
 using System.Data;
+using System.Data.Common;
 using System.Runtime.Loader;
 using System.Reflection;
 
@@ -173,6 +174,9 @@ internal static class Program
             if (!url.Parse().Contains("demo", StringComparison.Ordinal))
                 throw new InvalidOperationException("The default ConnectionUrl constructor did not resolve installed PostgreSQL.");
         }
+        if (context.Entry.Provider == "sqlserver-sqlclient")
+            VerifySqlClientAuthentication(factory, loadContext);
+
         Console.WriteLine($"Automatically discovered {context.Entry.Provider} {context.Entry.Version} in a new process.");
         if (verifyBulk)
         {
@@ -180,6 +184,76 @@ internal static class Program
                 throw new ArgumentException("The local bulk-copy artifact check currently targets duckdb-native.");
             VerifyDuckDbBulkCopy(module);
         }
+    }
+
+    private static void VerifySqlClientAuthentication(DbProviderFactory factory, AssemblyLoadContext loadContext)
+    {
+        var driver = factory.GetType().Assembly;
+        var authenticationMethod = driver.GetType("Microsoft.Data.SqlClient.SqlAuthenticationMethod", throwOnError: true)!;
+        var authenticationProvider = driver.GetType("Microsoft.Data.SqlClient.SqlAuthenticationProvider", throwOnError: true)!;
+        var getProvider = authenticationProvider.GetMethod("GetProvider", [authenticationMethod])!;
+        var isSupported = authenticationProvider.GetMethod("IsSupported", [authenticationMethod])!;
+
+        // This executable deliberately has no SqlClient reference. Let the installed driver discover its extension.
+        foreach (var (name, setting, credentials) in new[]
+        {
+            ("ActiveDirectoryDefault", "Active Directory Default", ""),
+            ("ActiveDirectoryInteractive", "Active Directory Interactive", ""),
+            ("ActiveDirectoryManagedIdentity", "Active Directory Managed Identity", ""),
+            ("ActiveDirectoryServicePrincipal", "Active Directory Service Principal", "connector-test:placeholder@"),
+            ("ActiveDirectoryWorkloadIdentity", "Active Directory Workload Identity", "")
+        })
+        {
+            var url = new ConnectionUrl($"mssql://{credentials}localhost/demo?Integrated%20Security=false&Authentication={Uri.EscapeDataString(setting)}");
+            var settings = factory.CreateConnectionStringBuilder()!;
+            settings.ConnectionString = url.Parse();
+            var method = Enum.Parse(authenticationMethod, name);
+            if (!Equals(settings["Authentication"], method))
+                throw new InvalidOperationException($"The installed SqlClient did not map the URL to '{name}'.");
+
+            using var entraConnection = factory.CreateConnection()!;
+            entraConnection.ConnectionString = settings.ConnectionString;
+            var provider = getProvider.Invoke(null, [method]);
+            var extension = provider?.GetType().Assembly;
+            if (extension?.GetName().Name != "Microsoft.Data.SqlClient.Extensions.Azure"
+                || AssemblyLoadContext.GetLoadContext(extension) != loadContext
+                || isSupported.Invoke(provider, [method]) is not true)
+                throw new InvalidOperationException($"The installed SqlClient did not discover an Azure provider for '{name}'.");
+        }
+
+        using var connection = factory.CreateConnection()!;
+        connection.ConnectionString = new ConnectionUrl("mssql://connector-test:placeholder@localhost/demo").Parse();
+        if (OperatingSystem.IsWindows())
+            connection.ConnectionString = new ConnectionUrl("mssql://localhost/demo").Parse();
+
+        connection.ConnectionString = "Server=localhost";
+        var accessToken = connection.GetType().GetProperty("AccessToken")!;
+        accessToken.SetValue(connection, "connector-test-token");
+        if (!Equals(accessToken.GetValue(connection), "connector-test-token"))
+            throw new InvalidOperationException("The installed SqlClient did not accept an explicit access token.");
+
+        var liveConnectionString = Environment.GetEnvironmentVariable("DUBURL_SQLCLIENT_VERIFIER_CONNECTION_STRING");
+        if (string.IsNullOrWhiteSpace(liveConnectionString))
+            return;
+
+        try
+        {
+            using var liveConnection = factory.CreateConnection()!;
+            liveConnection.ConnectionString = liveConnectionString;
+            liveConnection.Open();
+            using var command = liveConnection.CreateCommand();
+            command.CommandText = "SELECT 1";
+            if (!Equals(command.ExecuteScalar(), 1))
+                throw new InvalidOperationException();
+        }
+        catch (Exception exception)
+        {
+            // Driver exceptions can include endpoint or login details.
+            var number = exception.GetType().GetProperty("Number")?.GetValue(exception);
+            var detail = number is int error ? $"{exception.GetType().Name} {error}" : exception.GetType().Name;
+            throw new InvalidOperationException($"Live SQL Server authentication check failed ({detail}).");
+        }
+        Console.WriteLine("Live SQL Server authentication passed through the installed connector.");
     }
 
     private static void VerifyDuckDbBulkCopy(IDubUrlProviderModule module)

@@ -27,6 +27,39 @@ The workflow's `GITHUB_TOKEN` creates new packages. For an existing package link
 another repository, grant `Seddryck/DubUrl.Providers` **Write** under **Manage Actions access**
 in the package settings. This applies to the PostgreSQL pilot package linked to DubUrl Core.
 
+## SQL Server authentication
+
+The `sqlserver-sqlclient` ZIP includes Microsoft.Data.SqlClient and its Azure extension at
+the same version. The pack targets .NET 8 and can also run in DubUrl hosts on .NET 9 and
+.NET 10. The ZIP includes managed driver assets for Windows and Unix and native SNI
+libraries for Windows x86, x64, and Arm64.
+
+For an Entra-enabled SQL endpoint, set the SqlClient `Authentication` connection-string
+option. In a DubUrl URL, also override the Windows integrated default for URLs without
+credentials:
+
+```text
+mssql://myserver.database.windows.net/mydb?Integrated%20Security=false&Authentication=Active%20Directory%20Default
+```
+
+| SqlClient authentication mode | Host requirements |
+| --- | --- |
+| `Active Directory Default` | An available credential in the Azure Identity chain, such as a signed-in Azure CLI session. |
+| `Active Directory Interactive` | An interactive user session with a browser. Platform broker support depends on the OS and architecture. |
+| `Active Directory Managed Identity` | An Azure host that exposes a managed identity. Supply its client ID for a user-assigned identity. |
+| `Active Directory Service Principal` | An application client ID and secret supplied as the SQL connection's user ID and password. |
+| `Active Directory Workload Identity` | A federated host with `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, and `AZURE_FEDERATED_TOKEN_FILE` configured. |
+
+Grant the selected identity access to the target database. Windows integrated SQL authentication
+uses the host's Windows identity on supported systems. Unix hosts require a configured Kerberos
+environment for integrated SQL authentication. SQL logins and application-provided access tokens
+remain available on endpoints that accept them.
+
+See [Microsoft's SqlClient Entra authentication documentation](https://learn.microsoft.com/sql/connect/ado-net/sql/azure-active-directory-authentication)
+for connection-string options and platform requirements.
+
+## Local build and validation
+
 To build and validate locally, use the same Core version for both commands and an empty output directory.
 
 ```powershell
@@ -34,3 +67,8 @@ $coreVersion = ./build/Get-LatestDubUrlVersion.ps1
 ./connectors/Build-ConnectorArtifacts.ps1 -Version 0.70.0 -CoreVersion $coreVersion
 ./connectors/Test-ConnectorArtifacts.ps1 -Version 0.70.0 -CoreVersion $coreVersion -ArtifactDirectory artifacts/connectors
 ```
+
+To also check live SQL Server authentication through the installed connector, provide a
+connection string through the process environment variable
+`DUBURL_SQLCLIENT_VERIFIER_CONNECTION_STRING` before running `Test-ConnectorArtifacts.ps1`.
+The verifier opens the connection and runs `SELECT 1` without printing the connection string.

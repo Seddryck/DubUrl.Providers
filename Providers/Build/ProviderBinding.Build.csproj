@@ -48,7 +48,8 @@
     <PackageReference Include="DuckDB.NET.Bindings.Full" Version="1.5.6" Condition="'$(ConnectorTechnology)' == 'DuckDb'" />
     <PackageReference Include="FirebirdSql.Data.FirebirdClient" Version="10.3.3" Condition="'$(ConnectorTechnology)' == 'Firebird'" />
     <PackageReference Include="MySqlConnector" Version="2.6.2" Condition="'$(ConnectorTechnology)' == 'MySqlConnector'" />
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" Condition="'$(ConnectorTechnology)' == 'SqlClient'" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="[$(SqlClientVersion)]" Condition="'$(ConnectorTechnology)' == 'SqlClient'" />
+    <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="[$(SqlClientVersion)]" Condition="'$(ConnectorTechnology)' == 'SqlClient'" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" Condition="'$(ConnectorTechnology)' == 'SqlClient' OR '$(ConnectorTechnology)' == 'Oracle'" />
     <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.26.301" Condition="'$(ConnectorTechnology)' == 'Oracle'" />
     <PackageReference Include="SingleStoreConnector" Version="1.2.0" Condition="'$(ConnectorTechnology)' == 'SingleStore'" />

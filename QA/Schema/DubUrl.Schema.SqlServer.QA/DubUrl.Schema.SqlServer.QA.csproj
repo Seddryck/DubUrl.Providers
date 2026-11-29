@@ -7,7 +7,7 @@
     <PackageReference Include="NUnit" Version="5.0.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.1.0" />
     <ProjectReference Include="../../../Providers/SqlServer/DubUrl.Provider.SqlServer/DubUrl.Provider.SqlServer.csproj" />
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="$(SqlClientVersion)" />
     <ProjectReference Include="../../DubUrl.Provider.QA/DubUrl.Provider.QA.csproj" />
     <PackageReference Include="DubUrl.Schema.Documents" Version="$(SchemaPackageVersion)" />
   </ItemGroup>
