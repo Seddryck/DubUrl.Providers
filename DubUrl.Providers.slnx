@@ -14,6 +14,7 @@
   <Project Path="Providers/Db2/DubUrl.Provider.Db2.QA/DubUrl.Provider.Db2.QA.csproj" />
   <Project Path="Providers/Drill/DubUrl.Provider.Drill/DubUrl.Provider.Drill.csproj" />
   <Project Path="Providers/Drill/DubUrl.Provider.Drill.QA/DubUrl.Provider.Drill.QA.csproj" />
+  <Project Path="Providers/DataFusion/DubUrl.Provider.DataFusion/DubUrl.Provider.DataFusion.csproj" />
   <Project Path="Providers/DuckDb/DubUrl.Provider.DuckDb/DubUrl.Provider.DuckDb.csproj" />
   <Project Path="Providers/DuckDb/DubUrl.Provider.DuckDb.Adbc/DubUrl.Provider.DuckDb.Adbc.csproj" />
   <Project Path="Providers/DuckDb/DubUrl.Provider.DuckDb.Native/DubUrl.Provider.DuckDb.Native.csproj" />

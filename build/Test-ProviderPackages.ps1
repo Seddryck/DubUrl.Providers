@@ -16,6 +16,7 @@ $packages = @(
     @{ Id = 'DubUrl.Authentication.SqlServer'; Assembly = 'DubUrl.Authentication.SqlServer' },
     @{ Id = 'DubUrl.Provider.Access'; Assembly = 'DubUrl.Provider.Access' },
     @{ Id = 'DubUrl.Provider.Db2'; Assembly = 'DubUrl.Provider.Db2' },
+    @{ Id = 'DubUrl.Provider.DataFusion'; Assembly = 'DubUrl.Provider.DataFusion' },
     @{ Id = 'DubUrl.Provider.Drill'; Assembly = 'DubUrl.Provider.Drill' },
     @{ Id = 'DubUrl.Provider.DuckDb'; Assembly = 'DubUrl.Provider.DuckDb' },
     @{ Id = 'DubUrl.Provider.Excel'; Assembly = 'DubUrl.Provider.Excel' },

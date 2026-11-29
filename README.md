@@ -35,6 +35,24 @@ The on-demand [Databricks Free Edition](Providers/Spark/DubUrl.Provider.Databric
 
 The published [DubUrl.ProviderTesting 0.60.0 package](https://www.nuget.org/packages/DubUrl.ProviderTesting/0.60.0) remains available for compatibility. The internal DubUrl.Provider.QA project is not published.
 
+## Embedded Apache DataFusion
+
+Reference the `DubUrl.Provider.DataFusion` package or install the `datafusion` connector. The
+`datafusion://` URL opens an in-process ADO.NET session. DataFusionSharp ships the
+native library for Windows x64, Linux x64 and Arm64, and macOS Arm64.
+
+```csharp
+using DubUrl;
+
+await using var connection = await new ConnectionUrl("datafusion://").OpenAsync();
+await using var command = connection.CreateCommand();
+command.CommandText = "SELECT 42";
+var result = await command.ExecuteScalarAsync();
+```
+
+Run `CREATE EXTERNAL TABLE` in the open session to query a local Parquet, CSV, or
+JSON file. Each open connection has its own catalog, which is released on close.
+
 ## Databricks OAuth over ODBC
 
 Supply a current OAuth access token from your application when opening a connection with the registered **Databricks ODBC Driver**.

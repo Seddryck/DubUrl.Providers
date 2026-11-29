@@ -173,6 +173,15 @@ internal static class Program
             if (!url.Parse().Contains("demo", StringComparison.Ordinal))
                 throw new InvalidOperationException("The default ConnectionUrl constructor did not resolve installed PostgreSQL.");
         }
+        if (context.Entry.Provider == "datafusion-ado-net"
+            && context.Entry.RuntimeIdentifiers.Contains(System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier))
+        {
+            using var connection = new ConnectionUrl("datafusion://").Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT 42";
+            if (!Equals(command.ExecuteScalar(), 42L))
+                throw new InvalidOperationException("The installed DataFusion connector did not execute a scalar query.");
+        }
         Console.WriteLine($"Automatically discovered {context.Entry.Provider} {context.Entry.Version} in a new process.");
         if (verifyBulk)
         {
