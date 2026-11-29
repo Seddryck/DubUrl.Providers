@@ -34,6 +34,7 @@ public class TSqlDialect : BaseDialect
         SqlPredicateKind.JsonPathExists => ServerVersion is { Major: < 16 } ? throw context.Unsupported() : $"COALESCE(JSON_PATH_EXISTS({context.Column}, {context.Operand()}), 0) = 1",
         SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
             $"DATEADD({unit}, -{context.Bind(context.Predicate.Amount)}, {context.Bind(context.Predicate.AsOf)})", withOffset: true),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.SqlServerLike(context),
         _ => base.RenderPredicate(context)
     };
 

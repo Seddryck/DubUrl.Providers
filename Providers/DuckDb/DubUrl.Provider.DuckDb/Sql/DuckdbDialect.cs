@@ -33,6 +33,7 @@ public class DuckDbDialect : BaseDialect
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",
         SqlPredicateKind.JsonPathExists => $"COALESCE(json_exists({context.Column}, {context.Operand()}), FALSE)",
         SqlPredicateKind.WithinLast => ProviderPredicateSql.IntervalWindow(context, withOffset: false),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.ILike(context),
         _ => base.RenderPredicate(context)
     };
 

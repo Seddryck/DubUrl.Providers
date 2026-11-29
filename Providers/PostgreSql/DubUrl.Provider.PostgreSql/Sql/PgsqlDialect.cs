@@ -32,6 +32,7 @@ public class PgsqlDialect : BaseDialect
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",
         SqlPredicateKind.JsonPathExists => ProviderPredicateSql.PostgreSqlJsonPathExists(context),
         SqlPredicateKind.WithinLast => ProviderPredicateSql.IntervalWindow(context, withOffset: true),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.ILike(context),
         _ => base.RenderPredicate(context)
     };
 

@@ -27,6 +27,7 @@ public class SnowflakeDialect : BaseDialect
         SqlPredicateKind.JsonPathExists => ProviderPredicateSql.SnowflakeJsonPathExists(context),
         SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
             $"DATEADD({unit}, -{context.Bind(context.Predicate.Amount)}, {context.Bind(context.Predicate.AsOf.UtcDateTime)})"),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.ILike(context),
         _ => base.RenderPredicate(context)
     };
 

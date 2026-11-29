@@ -159,3 +159,13 @@ for UTC. SQLite uses lexically ordered UTC TEXT with
 Access, CrateDB, Drill, Excel, Hive, Spark, and Teradata use client-computed UTC
 bounds. Those routes require a timestamp type comparable to the connector's
 bound datetime values. Delimited text and ADOMD do not enable this helper.
+
+`LikeIgnoreCase` uses each supported dialect's native matching or lowercase
+functions. PostgreSQL, TimescaleDB, CockroachDB, DuckDB, Snowflake, Spark, and
+Databricks use ILIKE. Db2, Firebird, Oracle, Teradata, and Trino use LOWER and
+LIKE. SQL Server uses `Latin1_General_100_CI_AS` and quotes bracket wildcards.
+MySQL and MariaDB use Unicode lowercase with the `utf8mb4_bin` collation.
+SingleStore translates the portable escape character to its backslash LIKE syntax.
+SQLite uses the standard ASCII-insensitive LIKE configuration. Locale, Unicode
+case-folding, collations, and the handling of empty strings follow the engine.
+The other dialects currently report unsupported.

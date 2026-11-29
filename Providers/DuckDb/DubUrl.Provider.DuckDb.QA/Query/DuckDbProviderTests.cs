@@ -67,6 +67,24 @@ public sealed class DuckDbProviderTests : ProviderContract
         Assert.That(ReadPredicateRows(data, predicate), Is.EqualTo(matched));
     }
 
+    [TestCase("a!%b!_c!!", 1, 2)]
+    [TestCase("a%b_c!!", 2, 1)]
+    [TestCase("[x]", 1, 2)]
+    [TestCase(null, 0, 0)]
+    public void PredicateTemplate_LikeIgnoreCase(string? pattern, int matched, int rejected)
+    {
+        const string data = """
+            SELECT 1 AS id, 'A%B_C!' AS filter_value
+            UNION ALL SELECT 2, 'axybzc!'
+            UNION ALL SELECT 3, '[X]'
+            UNION ALL SELECT 4, NULL
+            """;
+        var predicate = SqlPredicate.LikeIgnoreCase(new SqlColumn("filter_value"), pattern);
+
+        Assert.That(ReadPredicateRows(data, predicate), Is.EqualTo(matched));
+        Assert.That(ReadPredicateRows(data, predicate, negate: true), Is.EqualTo(rejected));
+    }
+
     private int ReadPredicateRows(string data, SqlPredicate predicate, bool negate = false)
     {
         using var database = new DatabaseUrl(ConnectionUrl);

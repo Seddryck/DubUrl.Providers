@@ -29,6 +29,7 @@ public class OracleDialect : BaseDialect
         SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),
         SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
             $"{context.Bind(context.Predicate.AsOf)} - NUMTODSINTERVAL({context.Bind(context.Predicate.Amount)}, '{unit}')", withOffset: true),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.LowerLike(context),
         _ => base.RenderPredicate(context)
     };
 

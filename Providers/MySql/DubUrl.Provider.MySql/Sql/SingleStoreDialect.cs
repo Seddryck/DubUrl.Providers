@@ -30,6 +30,7 @@ public class SingleStoreDialect : BaseDialect
         SqlPredicateKind.NullSafeEquals => $"{context.Column} <=> {context.Operand()}",
         SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
             $"TIMESTAMPADD({unit}, -{context.Bind(context.Predicate.Amount)}, {context.Bind(context.Predicate.AsOf.UtcDateTime)})"),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.SingleStoreLike(context),
         _ => base.RenderPredicate(context)
     };
 

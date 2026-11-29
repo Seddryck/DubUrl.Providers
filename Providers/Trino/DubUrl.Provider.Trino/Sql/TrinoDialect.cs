@@ -32,6 +32,7 @@ public class TrinoDialect : BaseDialect
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",
         SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
             $"date_add('{unit}', -{context.Bind(context.Predicate.Amount)}, {context.Bind(context.Predicate.AsOf.UtcDateTime)})"),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.LowerLike(context),
         _ => base.RenderPredicate(context)
     };
 

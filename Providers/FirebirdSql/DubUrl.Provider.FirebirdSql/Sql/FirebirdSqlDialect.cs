@@ -30,6 +30,7 @@ public class FirebirdSqlDialect : BaseDialect
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",
         SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
             $"DATEADD({unit}, -{context.Bind(context.Predicate.Amount)}, CAST({context.Bind(context.Predicate.AsOf.UtcDateTime)} AS TIMESTAMP))"),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.LowerLike(context),
         _ => base.RenderPredicate(context)
     };
 

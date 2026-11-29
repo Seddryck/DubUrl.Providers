@@ -25,6 +25,7 @@ public class TeradataDialect : BaseDialect
     {
         SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),
         SqlPredicateKind.WithinLast => ProviderPredicateSql.BoundUtcWindow(context),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.LowerLike(context),
         _ => base.RenderPredicate(context)
     };
 

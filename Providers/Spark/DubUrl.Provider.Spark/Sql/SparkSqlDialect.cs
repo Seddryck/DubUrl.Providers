@@ -24,6 +24,7 @@ public class SparkSqlDialect : BaseDialect
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} <=> {context.Operand()}",
         SqlPredicateKind.WithinLast => ProviderPredicateSql.BoundUtcWindow(context),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.ILike(context),
         _ => base.RenderPredicate(context)
     };
 

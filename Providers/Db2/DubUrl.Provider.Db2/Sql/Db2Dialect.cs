@@ -27,6 +27,7 @@ public class Db2Dialect : BaseDialect
         SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),
         SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>
             $"ADD_{unit}S({context.Bind(context.Predicate.AsOf.UtcDateTime)}, -{context.Bind(context.Predicate.Amount)})"),
+        SqlPredicateKind.LikeIgnoreCase => ProviderPredicateSql.LowerLike(context),
         _ => base.RenderPredicate(context)
     };
 
