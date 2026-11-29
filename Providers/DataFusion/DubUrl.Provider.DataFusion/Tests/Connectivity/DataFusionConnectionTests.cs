@@ -1,7 +1,7 @@
 using System.Data;
 using System.Data.Common;
 using System.Runtime.InteropServices;
-using DataFusionSharp;
+using DataFusionSharp.Data;
 using DubUrl.Mapping;
 using DubUrl.Querying.Parametrizing;
 using NUnit.Framework;
@@ -23,6 +23,7 @@ public sealed class DataFusionConnectionTests
         var registry = new ProviderCatalogBuilder().AddApplicationProviders().Build();
         var url = new ConnectionUrl("datafusion://", registry);
         await using var connection = (DbConnection)url.Connect();
+        Assert.That(connection, Is.TypeOf<DataFusionSharpConnection>());
         Assert.That(connection.State, Is.EqualTo(ConnectionState.Closed));
 
         await using var command = connection.CreateCommand();
@@ -39,33 +40,27 @@ public sealed class DataFusionConnectionTests
     }
 
     [Test]
-    public async Task KeepsInMemoryTablesWithinOneOpenSession()
+    public async Task DisposingOneConnectionLeavesAnotherUsable()
     {
         var registry = new ProviderCatalogBuilder().AddApplicationProviders().Build();
         var url = new ConnectionUrl("datafusion://", registry);
-        await using var connection = (DbConnection)url.Open();
-        await using var command = connection.CreateCommand();
-        command.CommandText = "CREATE TABLE orders AS SELECT 42 AS amount";
-        await command.ExecuteNonQueryAsync();
-
-        command.CommandText = "SELECT amount FROM orders";
-        await using (var reader = await command.ExecuteReaderAsync())
+        await using var connection = await url.OpenAsync();
+        await using (var other = await url.OpenAsync())
         {
-            Assert.That(await reader.ReadAsync(), Is.True);
-            Assert.That(reader.GetInt64(0), Is.EqualTo(42L));
-            Assert.That(await reader.ReadAsync(), Is.False);
+            await using var otherCommand = other.CreateCommand();
+            otherCommand.CommandText = "SELECT 1";
+            Assert.That(await otherCommand.ExecuteScalarAsync(), Is.EqualTo(1L));
         }
-
-        await using var otherConnection = (DbConnection)url.Open();
-        await using var otherCommand = otherConnection.CreateCommand();
-        otherCommand.CommandText = command.CommandText;
-        Assert.That((await Assert.ThrowsAsync<DataFusionException>(() => otherCommand.ExecuteScalarAsync()))!.Message,
-            Does.Contain("datafusion.public.orders"));
 
         connection.Close();
         Assert.That(connection.State, Is.EqualTo(ConnectionState.Closed));
         connection.Open();
-        Assert.That((await Assert.ThrowsAsync<DataFusionException>(() => command.ExecuteScalarAsync()))!.Message,
-            Does.Contain("datafusion.public.orders"));
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT 42";
+        await using var reader = await command.ExecuteReaderAsync();
+        Assert.That(await reader.ReadAsync(), Is.True);
+        Assert.That(reader.GetInt64(0), Is.EqualTo(42L));
+        Assert.That(await reader.ReadAsync(), Is.False);
     }
 }

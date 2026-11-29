@@ -50,8 +50,9 @@ command.CommandText = "SELECT 42";
 var result = await command.ExecuteScalarAsync();
 ```
 
-Each open connection has its own session and catalog. Closing the connection
-releases both.
+`datafusion://` returns a `DataFusionSharpConnection` with its own session. The
+factory shares a native runtime across connections. Disposing a connection
+releases its session. Closing and reopening it preserves the session.
 
 ## Databricks OAuth over ODBC
 

@@ -1,6 +1,6 @@
 using System.Data.Common;
+using DataFusionSharp;
 using DataFusionSharp.Data;
-using DubUrl.Provider.DataFusion.Connectivity;
 
 namespace DubUrl.Provider.DataFusion;
 
@@ -11,10 +11,12 @@ public sealed class DataFusionProviderFactory : DbProviderFactory
 
     public static readonly DataFusionProviderFactory Instance = new();
 
+    private readonly Lazy<DataFusionRuntime> runtime = new(() => DataFusionRuntime.Create());
+
     private DataFusionProviderFactory() { }
 
-    public override DbConnection CreateConnection() => new DataFusionConnection();
+    public override DataFusionSharpConnection CreateConnection() => runtime.Value.CreateSessionContext().AsConnection();
     public override DbConnectionStringBuilder CreateConnectionStringBuilder() => new();
-    public override DbCommand CreateCommand() => new DataFusionCommand();
+    public override DataFusionSharpCommand CreateCommand() => new();
     public override DbParameter CreateParameter() => new DataFusionSharpParameter();
 }
