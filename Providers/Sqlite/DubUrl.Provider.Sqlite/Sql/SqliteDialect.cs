@@ -33,6 +33,7 @@ public class SqliteDialect : BaseDialect
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS {context.Operand()}",
+        SqlPredicateKind.JsonPathExists => $"json_type({context.Column}, {context.Operand()}) IS NOT NULL",
         _ => base.RenderPredicate(context)
     };
 

@@ -22,6 +22,24 @@ public sealed class SqliteProviderTests : ProviderContract
         Assert.That(ReadPredicateRows(data, predicate, negate: true), Is.EqualTo(rejected));
     }
 
+    [TestCase("$.customer.id", 2, 3)]
+    [TestCase("$.customer.items[0]", 1, 4)]
+    [TestCase("$.customer.missing", 0, 5)]
+    public void PredicateTemplate_JsonPathExists(string path, int matched, int rejected)
+    {
+        const string data = """
+            SELECT 1 AS id, '{"customer":{"id":null,"items":[null]}}' AS filter_value
+            UNION ALL SELECT 2, '{"customer":{"id":42}}'
+            UNION ALL SELECT 3, '{"customer":{}}'
+            UNION ALL SELECT 4, NULL
+            UNION ALL SELECT 5, '{}'
+            """;
+        var predicate = SqlPredicate.JsonPathExists(new SqlColumn("filter_value"), path);
+
+        Assert.That(ReadPredicateRows(data, predicate), Is.EqualTo(matched));
+        Assert.That(ReadPredicateRows(data, predicate, negate: true), Is.EqualTo(rejected));
+    }
+
     private int ReadPredicateRows(string data, SqlPredicate predicate, bool negate = false)
     {
         using var database = new DatabaseUrl(ConnectionUrl);

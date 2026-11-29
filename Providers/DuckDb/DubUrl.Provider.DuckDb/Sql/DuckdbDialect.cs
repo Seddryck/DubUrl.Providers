@@ -31,6 +31,7 @@ public class DuckDbDialect : BaseDialect
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",
+        SqlPredicateKind.JsonPathExists => $"COALESCE(json_exists({context.Column}, {context.Operand()}), FALSE)",
         _ => base.RenderPredicate(context)
     };
 

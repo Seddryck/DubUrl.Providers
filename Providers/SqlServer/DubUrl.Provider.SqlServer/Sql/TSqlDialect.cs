@@ -31,6 +31,7 @@ public class TSqlDialect : BaseDialect
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => ServerVersion is { Major: >= 16 } ? $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}" : ProviderPredicateSql.NullSafeEquals(context),
+        SqlPredicateKind.JsonPathExists => ServerVersion is { Major: < 16 } ? throw context.Unsupported() : $"COALESCE(JSON_PATH_EXISTS({context.Column}, {context.Operand()}), 0) = 1",
         _ => base.RenderPredicate(context)
     };
 

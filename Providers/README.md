@@ -135,3 +135,14 @@ operator when configured for SQL Server 2022 or later. The portable guarded
 comparison is used otherwise, including for Db2, Drill, Oracle, CrateDB,
 QuestDB, Teradata, Access, Excel, and delimited text. Operands must be comparable
 on the route in use. ADOMD languages do not use this SQL template contract.
+
+`JsonPathExists` supports bound paths on PostgreSQL, TimescaleDB, supported
+CockroachDB versions with JSONPath, MySQL, MariaDB, SQLite with JSON functions,
+DuckDB, Snowflake VARIANT, and SQL Server 2022 or Azure SQL with
+`JSON_PATH_EXISTS`. Use JSON-compatible columns, `jsonb` for PostgreSQL-family
+engines, and semi-structured VARIANT for Snowflake. Snowflake's root path is an
+SQL NULL check. PostgreSQL-family paths use strict traversal with absent items
+treated as missing. Invalid documents can still raise engine errors.
+
+Other dialects report unsupported. Some require a path literal or a different
+JSON storage model. Runtime paths use bound parameters on the enabled dialects.

@@ -30,6 +30,7 @@ public class MySqlDialect : BaseDialect
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} <=> {context.Operand()}",
+        SqlPredicateKind.JsonPathExists => $"COALESCE(JSON_CONTAINS_PATH({context.Column}, 'one', {context.Operand()}), 0) = 1",
         _ => base.RenderPredicate(context)
     };
 

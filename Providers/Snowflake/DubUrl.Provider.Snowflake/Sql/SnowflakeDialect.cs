@@ -24,6 +24,7 @@ public class SnowflakeDialect : BaseDialect
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",
+        SqlPredicateKind.JsonPathExists => ProviderPredicateSql.SnowflakeJsonPathExists(context),
         _ => base.RenderPredicate(context)
     };
 
