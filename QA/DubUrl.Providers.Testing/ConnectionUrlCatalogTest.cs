@@ -33,6 +33,25 @@ public sealed class ConnectionUrlCatalogTest
     [OneTimeTearDown]
     public void DisposeCatalog() => catalog?.Dispose();
 
+    [Test]
+    public void DataFusionUsesAnEmbeddedSession()
+    {
+        var route = Route("datafusion-ado-net");
+        var scheme = route.GetProperty("scheme").GetString();
+        Assert.That(route.GetProperty("locations").EnumerateArray().Select(location => location.GetString()),
+            Is.EqualTo(new[] { "memory" }));
+        Assert.That(route.GetProperty("auth").EnumerateArray().Select(auth => auth.GetString()),
+            Is.EqualTo(new[] { "none" }));
+        Assert.That(new ConnectionUrl($"{scheme}://", registry).Parse(), Is.Empty);
+    }
+
+    [TestCase("datafusion://example.com:1234")]
+    [TestCase("datafusion://user@example.com")]
+    [TestCase("datafusion:///orders.parquet")]
+    [TestCase("datafusion://?mode=other")]
+    public void DataFusionRejectsUrlComponentsOutsideTheEmbeddedProfile(string url)
+        => Assert.Throws<NotSupportedException>(() => new ConnectionUrl(url, registry).Parse());
+
     [TestCase("default", "HTTPS", true, 8080, "")]
     [TestCase("verified", "HTTPS", true, 8443, ":8443")]
     [TestCase("http", "HTTP", false, 8080, "")]

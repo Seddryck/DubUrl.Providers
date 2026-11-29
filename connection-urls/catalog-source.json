@@ -504,6 +504,13 @@
       ]
     },
     {
+      "id": "datafusion",
+      "label": "Apache DataFusion",
+      "routes": [
+        "datafusion-ado-net"
+      ]
+    },
+    {
       "id": "duckdb",
       "label": "DuckDB",
       "routes": [

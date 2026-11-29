@@ -1,0 +1,13 @@
+{
+  "routes": [
+    {
+      "id": "datafusion-ado-net",
+      "api": "ADO.NET",
+      "driver": "DataFusionSharp.Data",
+      "scheme": "datafusion",
+      "locations": ["memory"],
+      "auth": ["none"],
+      "providerInvariant": "DubUrl.Provider.DataFusion"
+    }
+  ]
+}
