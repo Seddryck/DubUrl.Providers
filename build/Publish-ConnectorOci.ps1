@@ -29,6 +29,7 @@ $archives = foreach ($entry in $catalog.entries) {
     $sha256 = (Get-FileHash -LiteralPath (Join-Path $root $name) -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($sha256 -ne $entry.sha256) { throw "Connector archive '$name' has the wrong SHA-256 digest." }
     [pscustomobject]@{
+        Entry = $entry
         Name = $name
         Sha256 = $sha256
         Repository = "$Registry/seddryck/duburl-connectors/$($entry.provider)"
@@ -54,9 +55,17 @@ try {
         if ([string]$digest -cnotmatch '^sha256:[0-9a-f]{64}$') { throw "Unexpected manifest digest for '$tag'." }
 
         $reference = "$($archive.Repository)@$digest"
-        $manifestJson = oras manifest fetch $reference
-        if ($LASTEXITCODE -ne 0) { throw "Could not fetch manifest '$reference'." }
-        $manifest = $manifestJson | ConvertFrom-Json -AsHashtable
+        $manifestPath = [IO.Path]::GetTempFileName()
+        try {
+            oras manifest fetch $reference --output $manifestPath
+            if ($LASTEXITCODE -ne 0) { throw "Could not fetch manifest '$reference'." }
+            $manifestHash = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($digest -cne "sha256:$manifestHash") { throw "Registry returned different manifest bytes for '$reference'." }
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+        }
+        finally {
+            Remove-Item -LiteralPath $manifestPath -Force
+        }
         if ($manifest.mediaType -cne 'application/vnd.oci.image.manifest.v1+json' -or
             $manifest.artifactType -cne $artifactType -or @($manifest.layers).Count -ne 1 -or
             $manifest.layers[0].mediaType -cne 'application/zip' -or
@@ -66,6 +75,7 @@ try {
         }
 
         $archive | Add-Member -NotePropertyName Reference -NotePropertyValue $reference
+        $archive.Entry | Add-Member -NotePropertyName ociManifestSha256 -NotePropertyValue $digest.Substring(7)
         Write-Host "$tag -> $reference"
         $summary += '- `{0}`' -f $reference
     }
@@ -92,5 +102,29 @@ finally {
     }
     Remove-Item -LiteralPath $pullDirectory.FullName -Recurse -Force
 }
+
+# Keep direct HTTPS URLs so existing clients can install from the same release catalog.
+foreach ($archive in $archives) {
+    if ($archive.Name -cne "duburl-connector-$($archive.Entry.provider)-$Version.zip") {
+        $archive.Entry | Add-Member -NotePropertyName locations -NotePropertyValue ([ordered]@{
+            releases = "connectors-v$Version/$($archive.Name)"
+        })
+    }
+}
+$catalog | Add-Member -NotePropertyName defaultSource -NotePropertyValue 'releases'
+$catalog | Add-Member -NotePropertyName sources -NotePropertyValue ([ordered]@{
+    releases = [ordered]@{
+        type = 'https-zip'
+        baseUrl = "$source/releases/download/"
+        pathTemplate = 'connectors-v{version}/duburl-connector-{id}-{version}.zip'
+    }
+    oci = [ordered]@{
+        type = 'oci'
+        baseRepository = "$Registry/seddryck/duburl-connectors"
+        referenceTemplate = '{id}@sha256:{ociManifestSha256}'
+    }
+})
+$catalogJson = ($catalog | ConvertTo-Json -Depth 100) + "`n"
+[IO.File]::WriteAllText((Join-Path $root 'connector-catalog.json'), $catalogJson, [Text.UTF8Encoding]::new($false))
 
 if ($env:GITHUB_STEP_SUMMARY) { $summary >> $env:GITHUB_STEP_SUMMARY }

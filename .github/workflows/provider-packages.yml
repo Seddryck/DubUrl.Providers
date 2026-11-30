@@ -146,7 +146,7 @@ jobs:
   publish-connectors:
     name: Publish connector packs and installation catalog
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
-    needs: publish
+    needs: publish-connector-oci
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -161,6 +161,10 @@ jobs:
         with:
           name: connector-packs
           path: artifacts/connectors
+      - uses: actions/download-artifact@v7
+        with:
+          name: connector-distribution-catalog
+          path: artifacts/connectors
       - name: Publish the validated connector assets
         shell: pwsh
         run: ./build/Publish-ConnectorRelease.ps1 -Version $env:PROVIDER_PACKAGE_VERSION -SourceCommit $env:GITHUB_SHA -ArtifactDirectory artifacts/connectors
@@ -168,7 +172,7 @@ jobs:
   publish-connector-oci:
     name: Publish connector ZIPs to GHCR
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
-    needs: publish-connectors
+    needs: publish
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -193,6 +197,11 @@ jobs:
       - name: Publish and verify OCI artifacts
         shell: pwsh
         run: ./build/Publish-ConnectorOci.ps1 -Version $env:PROVIDER_PACKAGE_VERSION -ArtifactDirectory artifacts/connectors
+      - uses: actions/upload-artifact@v7
+        with:
+          name: connector-distribution-catalog
+          path: artifacts/connectors/connector-catalog.json
+          if-no-files-found: error
 
   publish-catalog:
     name: Publish the matching connection URL catalog
