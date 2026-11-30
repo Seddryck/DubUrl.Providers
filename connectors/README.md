@@ -18,8 +18,11 @@ can continue to use their existing catalogs and download URLs. The `connection-u
 contains the separate metadata bundle used by the URL builder.
 
 The workflow also publishes each release ZIP to GHCR as an OCI artifact tagged
-`ghcr.io/seddryck/duburl-connectors/<connector-id>:<provider-version>`. The workflow summary
-lists the digest-pinned references. Pull a ZIP by digest with ORAS, set
+`ghcr.io/seddryck/duburl-connectors/<connector-id>:<provider-version>`. The workflow verifies each
+manifest and its ZIP layer before adding its digest to the same release catalog. The resulting
+catalog defaults to HTTPS and includes an OCI source for clients that can pull from a registry.
+The workflow summary lists the digest-pinned references. To obtain a local archive separately,
+pull a ZIP by digest with ORAS, set
 `DUBURL_ProviderPacks__CatalogPath` to the matching `connector-catalog.json` from the GitHub Release,
 and run `duburl connector install <connector-id> --archive <zip>`.
 
