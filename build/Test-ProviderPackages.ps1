@@ -28,7 +28,16 @@ $packages = @(
     @{ Id = 'DubUrl.Provider.Spark'; Assembly = 'DubUrl.Provider.Spark' },
     @{ Id = 'DubUrl.Provider.Hive'; Assembly = 'DubUrl.Provider.Hive' },
     @{ Id = 'DubUrl.Provider.Sqlite'; Assembly = 'DubUrl.Provider.Sqlite' },
-    @{ Id = 'DubUrl.Provider.SqlServer'; Assembly = 'DubUrl.Provider.SqlServer' },
+    @{
+        Id = 'DubUrl.Provider.SqlServer'
+        Assembly = 'DubUrl.Provider.SqlServer'
+        Dependencies = @{ 'DubUrl.BulkCopy' = ''; 'DubUrl.Provider.SqlServer.SqlClient.BulkCopy' = "[$Version,1.0.0)" }
+    },
+    @{
+        Id = 'DubUrl.Provider.SqlServer.SqlClient.BulkCopy'
+        Assembly = 'DubUrl.Provider.SqlServer.SqlClient.BulkCopy'
+        Dependencies = @{ 'Microsoft.Data.SqlClient' = '' }
+    },
     @{ Id = 'DubUrl.Provider.Teradata'; Assembly = 'DubUrl.Provider.Teradata' },
     @{ Id = 'DubUrl.Provider.Text'; Assembly = 'DubUrl.Provider.Text' },
     @{ Id = 'DubUrl.Provider.Trino'; Assembly = 'DubUrl.Provider.Trino' },
@@ -79,6 +88,20 @@ foreach ($package in $packages) {
         try { [xml] $specification = $reader.ReadToEnd() } finally { $reader.Dispose() }
         $dependencyNodes = @($specification.SelectNodes("//*[local-name()='dependency']"))
         $dependencies = @($dependencyNodes | ForEach-Object { $_.id })
+        if ($package.Dependencies) {
+            foreach ($framework in $frameworks) {
+                $group = $specification.SelectSingleNode("//*[local-name()='group' and @targetFramework='$framework']")
+                Assert-Condition ($null -ne $group) "Package '$($package.Id)' has no dependency group for '$framework'."
+                foreach ($id in $package.Dependencies.Keys) {
+                    $dependency = $group.SelectSingleNode("*[local-name()='dependency' and @id='$id']")
+                    Assert-Condition ($null -ne $dependency) "Package '$($package.Id)' has no dependency on '$id' for '$framework'."
+                    $expectedVersion = $package.Dependencies[$id]
+                    if ($expectedVersion) {
+                        Assert-Condition (($dependency.version -replace '\s', '') -eq $expectedVersion) "Package '$($package.Id)' must depend on '$id' $expectedVersion for '$framework'."
+                    }
+                }
+            }
+        }
         if ($ForPublish) {
             Assert-Condition (@($dependencyNodes | Where-Object {
                 $_.id -eq 'DubUrl.Schema' -and $_.version -match 'schema-qa\.build'

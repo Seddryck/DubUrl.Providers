@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <IsPackable>false</IsPackable>
-    <Description>Typed SqlClient bulk-copy adapter distributed with the native connector.</Description>
+    <Description>Native SQL Server bulk copy for DubUrl using Microsoft.Data.SqlClient.</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="DubUrl" Version="$(DubUrlVersion)" />
