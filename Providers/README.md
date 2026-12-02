@@ -37,7 +37,7 @@ DubUrl keeps provider-neutral contracts and runtime behavior in the `DubUrl` pac
 
 Shared family packages depend on `DubUrl`. For most families, install the concrete ADO.NET driver
 alongside the provider package, such as `DubUrl.Provider.PostgreSql` and `Npgsql`.
-`DubUrl.Provider.SqlServer` brings in `DubUrl.Provider.SqlServer.SqlClient.BulkCopy`,
+`DubUrl.Provider.SqlServer` brings in `DubUrl.Provider.SqlServer.BulkCopy`,
 `DubUrl.BulkCopy`, and `Microsoft.Data.SqlClient` for native bulk copy.
 Core discovers provider attributes and the driver factory automatically.
 Alternatively, provider archives carry the family implementation and selected driver together, with

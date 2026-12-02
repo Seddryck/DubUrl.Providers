@@ -31,10 +31,10 @@ $packages = @(
     @{
         Id = 'DubUrl.Provider.SqlServer'
         Assembly = 'DubUrl.Provider.SqlServer'
-        Dependencies = @{ 'DubUrl.BulkCopy' = ''; 'DubUrl.Provider.SqlServer.SqlClient.BulkCopy' = "[$Version,1.0.0)" }
+        Dependencies = @{ 'DubUrl.BulkCopy' = ''; 'DubUrl.Provider.SqlServer.BulkCopy' = "[$Version,1.0.0)" }
     },
     @{
-        Id = 'DubUrl.Provider.SqlServer.SqlClient.BulkCopy'
+        Id = 'DubUrl.Provider.SqlServer.BulkCopy'
         Assembly = 'DubUrl.Provider.SqlServer.SqlClient.BulkCopy'
         Dependencies = @{ 'Microsoft.Data.SqlClient' = '' }
     },
