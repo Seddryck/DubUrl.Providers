@@ -11,7 +11,10 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $output = [IO.Path]::GetFullPath($OutputDirectory, $root)
 $projects = @(Get-ChildItem "$root/Providers" -Recurse -Filter 'DubUrl.Provider.*.csproj' |
-    Where-Object BaseName -notmatch '\.(QA|Testing|BulkCopy)$')
+    Where-Object {
+        $_.BaseName -notmatch '\.(QA|Testing|BulkCopy)$' -or
+        $_.BaseName -eq 'DubUrl.Provider.SqlServer.SqlClient.BulkCopy'
+    })
 $projects += Get-ChildItem "$root/DubUrl.Authentication.SqlServer", "$root/DubUrl.Authentication.Snowflake" -Filter '*.csproj'
 
 foreach ($project in $projects) {

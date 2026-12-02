@@ -35,9 +35,11 @@ DubUrl keeps provider-neutral contracts and runtime behavior in the `DubUrl` pac
 | `DubUrl.Provider.Trino` | Trino |
 | `DubUrl.Provider.Hive` | Apache Hive |
 
-Each shared family package above depends on `DubUrl` without a concrete ADO.NET driver.
-Install a family package alongside its concrete ADO.NET driver, such as
-`DubUrl.Provider.PostgreSql` and `Npgsql`. Core discovers their attributes and driver factory automatically.
+Shared family packages depend on `DubUrl`. For most families, install the concrete ADO.NET driver
+alongside the provider package, such as `DubUrl.Provider.PostgreSql` and `Npgsql`.
+`DubUrl.Provider.SqlServer` brings in `DubUrl.Provider.SqlServer.BulkCopy`,
+`DubUrl.BulkCopy`, and `Microsoft.Data.SqlClient` for native bulk copy.
+Core discovers provider attributes and the driver factory automatically.
 Alternatively, provider archives carry the family implementation and selected driver together, with
 an implementation-anchored `.deps.json` and local `provider-pack.json` definition. There are no empty
 binding DLLs or per-driver binding NuGet packages.
