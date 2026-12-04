@@ -7,7 +7,8 @@ using DubUrl.Schema.Renderers;
 
 namespace DubUrl.Provider.Oracle.Schema.Generation;
 
-internal sealed class OracleSchemaSqlRenderer : StandardSchemaSqlRenderer, IUniqueConstraintSqlRenderer, IColumnDefaultSqlRenderer, IColumnDefinitionSqlRenderer, IStructuredColumnSqlRenderer, IColumnAnnotationSqlRenderer
+internal sealed class OracleSchemaSqlRenderer : StandardSchemaSqlRenderer, IUniqueConstraintSqlRenderer, IColumnDefaultSqlRenderer, IColumnDefinitionSqlRenderer, IStructuredColumnSqlRenderer, IColumnAnnotationSqlRenderer,
+    ITableTagSqlRenderer, IColumnTagSqlRenderer
 {
     internal static OracleSchemaSqlRenderer Default { get; } = new();
 
@@ -21,6 +22,33 @@ internal sealed class OracleSchemaSqlRenderer : StandardSchemaSqlRenderer, IUniq
         return annotations.Select(column => new SchemaSqlCommand(
             $"ALTER TABLE {target} MODIFY {RenderIdentifier(dialect, column.Key)} ANNOTATIONS ({OracleColumnAnnotations.Render(column.Value)});",
             SchemaSqlOperation.Comment, $"{table}.{column.Key}")).ToArray();
+    }
+
+    public IReadOnlyList<SchemaSqlCommand> PlanTableTags(IDialect dialect, DatabaseObjectName table,
+        IReadOnlyDictionary<string, string> tags)
+    {
+        if (tags.Count == 0) return [];
+        EnsureTagSupport(dialect);
+        var target = RenderObjectName(dialect, table.Catalog, table.Database, table.Schema, table.Name);
+        return [new($"ALTER TABLE {target} ANNOTATIONS ({OracleTags.Render(tags)});",
+            SchemaSqlOperation.Comment, table.ToString())];
+    }
+
+    public IReadOnlyList<SchemaSqlCommand> PlanColumnTags(IDialect dialect, DatabaseObjectName table,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> tags)
+    {
+        if (tags.Count == 0) return [];
+        EnsureTagSupport(dialect);
+        var target = RenderObjectName(dialect, table.Catalog, table.Database, table.Schema, table.Name);
+        return tags.Where(column => column.Value.Count > 0).Select(column => new SchemaSqlCommand(
+            $"ALTER TABLE {target} MODIFY {RenderIdentifier(dialect, column.Key)} ANNOTATIONS ({OracleTags.Render(column.Value)});",
+            SchemaSqlOperation.Comment, $"{table}.{column.Key}")).ToArray();
+    }
+
+    private static void EnsureTagSupport(IDialect dialect)
+    {
+        if (dialect is OracleDialect { ServerVersion: { } version } && !OracleColumnAnnotations.Supports(version))
+            throw new NotSupportedException($"Oracle {version} does not support table or column tags.");
     }
 
     public string? RenderStructuredType(IDialect dialect, StructuredColumnTypeContext context)

@@ -6,7 +6,7 @@ using DubUrl.Schema;
 
 namespace DubUrl.Provider.Spark.Discovery;
 
-public sealed class SparkMetadataReader : SparkCatalogMetadataReader
+public sealed class SparkMetadataReader : SparkCatalogMetadataReader, ISchemaTagMetadataReader
 {
     private Dictionary<MetadataName, IReadOnlyDictionary<string, string>?>? tableAnnotations;
     protected override bool SupportsAnnotations => true;
@@ -22,6 +22,11 @@ public sealed class SparkMetadataReader : SparkCatalogMetadataReader
         snapshot.tableAnnotations = [];
         return snapshot.ReadWithAnnotationsAsync(connection, options, cancellationToken);
     }
+
+    public Task<SchemaTagMetadata> ReadTagsAsync(DbConnection connection, DiscoveryOptions options, SchemaMetadata metadata,
+        CancellationToken cancellationToken)
+        => SparkHiveTagProperties.ReadAsync(metadata, table =>
+            QueryAsync(connection, $"SHOW TBLPROPERTIES {QualifiedName(table)}", cancellationToken), cancellationToken);
 
     private async Task<SchemaMetadata> ReadWithAnnotationsAsync(DbConnection connection, DiscoveryOptions options, CancellationToken cancellationToken)
     {
@@ -123,7 +128,8 @@ public sealed class SparkMetadataReader : SparkCatalogMetadataReader
                         var properties = await QueryAsync(connection, $"SHOW TBLPROPERTIES {target}", cancellationToken).ConfigureAwait(false);
                         tableAnnotations[identity] = SparkTableProperties.Read(properties,
                             key => !ColumnAnnotationProperty.IsReserved(key)
-                                && (SparkTableProperties.IsReserved(key) || (delta && SparkTableProperties.IsDelta(key))));
+                                && (SparkHiveTagProperties.IsReserved(key) || SparkTableProperties.IsReserved(key)
+                                    || (delta && SparkTableProperties.IsDelta(key))));
                     }
                     catch (DbException)
                     {

@@ -13,7 +13,7 @@ using DubUrl.Schema.Constraints;
 namespace DubUrl.Provider.Oracle.Discovery;
 
 /// <summary>Read-only discovery of Oracle objects visible to the connected user in the current PDB.</summary>
-public sealed class OracleMetadataReader : CatalogSchemaMetadataReader, ISchemaMetadataReader, IUniqueConstraintMetadataReader, IStructuredColumnMetadataReader
+public sealed class OracleMetadataReader : CatalogSchemaMetadataReader, ISchemaMetadataReader, IUniqueConstraintMetadataReader, IStructuredColumnMetadataReader, ISchemaTagMetadataReader
 {
     private readonly bool detectServerVersion = true;
     private readonly ConditionalWeakTable<MetadataColumn, StructuredColumnMetadata> structuredTypes = new();
@@ -32,7 +32,7 @@ public sealed class OracleMetadataReader : CatalogSchemaMetadataReader, ISchemaM
         List<CatalogRow> rows;
         try
         {
-            rows = await ReadScopedRowsAsync(connection, OracleColumnAnnotations.CatalogQuery, options, cancellationToken).ConfigureAwait(false);
+            rows = await ReadScopedRowsAsync(connection, OracleColumnAnnotations.CatalogQuery + "\nAND column_name IS NOT NULL", options, cancellationToken).ConfigureAwait(false);
             coverage[SchemaFeature.ColumnAnnotations] = MetadataCoverage.Available;
         }
         catch (DbException exception)
@@ -60,6 +60,49 @@ public sealed class OracleMetadataReader : CatalogSchemaMetadataReader, ISchemaM
             }).ToArray()
         }).ToArray();
         return metadata with { Tables = tables, Coverage = coverage, Diagnostics = diagnostics };
+    }
+
+    public async Task<SchemaTagMetadata> ReadTagsAsync(DbConnection connection, DiscoveryOptions options,
+        SchemaMetadata metadata, CancellationToken cancellationToken)
+    {
+        var version = serverVersion ?? ReadServerVersion(connection);
+        if (version is not null && !OracleColumnAnnotations.Supports(version))
+            return new() { TableCoverage = MetadataCoverage.Unsupported, ColumnCoverage = MetadataCoverage.Unsupported };
+        if (metadata.Tables.Count == 0)
+            return new() { TableCoverage = MetadataCoverage.Available, ColumnCoverage = MetadataCoverage.Available };
+
+        var tableTags = new Dictionary<MetadataName, IReadOnlyDictionary<string, string>>();
+        var columnTags = new Dictionary<(MetadataName, string), IReadOnlyDictionary<string, string>>();
+        var tableCoverage = MetadataCoverage.Available;
+        var columnCoverage = MetadataCoverage.Available;
+        try
+        {
+            var sql = OracleColumnAnnotations.CatalogQuery
+                + $"\nAND LOWER(SUBSTR(annotation_name, 1, {OracleTags.Prefix.Length})) = '{OracleTags.Prefix}'";
+            var rows = await ReadScopedRowsAsync(connection, sql, options, cancellationToken).ConfigureAwait(false);
+            var annotations = rows.Where(row => OracleTags.IsReserved(row.Text("annotation_name")))
+                .ToLookup(row => (Identity(row), row.Text("column_name")));
+            foreach (var table in metadata.Tables)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var tags = OracleTags.Read(annotations[(table.Identity, null)], ref tableCoverage);
+                if (tags.Count != 0)
+                    tableTags.Add(table.Identity, tags);
+
+                foreach (var column in table.Columns)
+                {
+                    var values = OracleTags.Read(annotations[(table.Identity, column.Name)], ref columnCoverage);
+                    if (values.Count != 0)
+                        columnTags.Add((table.Identity, column.Name), values);
+                }
+            }
+        }
+        catch (DbException)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            tableCoverage = columnCoverage = MetadataCoverage.Inaccessible;
+        }
+        return new() { Tables = tableTags, Columns = columnTags, TableCoverage = tableCoverage, ColumnCoverage = columnCoverage };
     }
 
     private static bool SupportsConnectedVersion(DbConnection connection)

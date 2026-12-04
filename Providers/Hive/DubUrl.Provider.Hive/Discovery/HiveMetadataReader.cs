@@ -4,10 +4,11 @@ using System.Text.Json;
 using DubUrl.Discovery;
 using DubUrl.Provider.Hive.Sql;
 using DubUrl.Providers;
+using DubUrl.Schema;
 
 namespace DubUrl.Provider.Hive.Discovery;
 
-public sealed class HiveMetadataReader : CatalogSchemaMetadataReader, ISchemaMetadataReader
+public sealed class HiveMetadataReader : CatalogSchemaMetadataReader, ISchemaMetadataReader, ISchemaTagMetadataReader
 {
     protected override bool SupportsColumnAnnotations => true;
     protected override bool SupportsAnnotations => true;
@@ -82,6 +83,11 @@ public sealed class HiveMetadataReader : CatalogSchemaMetadataReader, ISchemaMet
             tables.Add(await ReadPropertiesAsync(connection, table, options, diagnostics, cancellationToken).ConfigureAwait(false));
         return metadata with { Tables = tables, Diagnostics = diagnostics };
     }
+
+    public Task<SchemaTagMetadata> ReadTagsAsync(DbConnection connection, DiscoveryOptions options, SchemaMetadata metadata,
+        CancellationToken cancellationToken)
+        => SparkHiveTagProperties.ReadAsync(metadata, table =>
+            QueryAsync(connection, $"SHOW TBLPROPERTIES {Target(table)}", cancellationToken), cancellationToken);
 
     private static async Task<MetadataTable> ReadPropertiesAsync(DbConnection connection, MetadataTable table,
         DiscoveryOptions options, List<DiscoveryDiagnostic> diagnostics, CancellationToken cancellationToken)

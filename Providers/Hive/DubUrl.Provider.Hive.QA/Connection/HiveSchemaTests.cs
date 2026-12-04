@@ -31,9 +31,13 @@ public sealed class HiveSchemaTests
         var name = "duburl_schema_" + Guid.NewGuid().ToString("N");
         var copyName = name + "_copy";
         var column = new Column("id", DbType.Int32, description: "Identifier")
-        { Annotations = new Dictionary<string, string> { ["myapp.owner"] = "team's data" } };
+        {
+            Annotations = new Dictionary<string, string> { ["myapp.owner"] = "team's data" },
+            Tags = new Dictionary<string, string> { ["myapp.owner"] = "false", ["empty"] = "" }
+        };
         var table = new Table(new DatabaseObjectName(name), [column], null, null, null,
-            new Dictionary<string, string> { ["myapp.source"] = "hive-qa" });
+            new Dictionary<string, string> { ["myapp.source"] = "hive-qa" })
+        { Tags = new Dictionary<string, string> { ["myapp.source"] = @"Ã©quipe's \data", ["url"] = "false" } };
         var plan = new SchemaScriptRenderer(url.Dialect).Plan(new DubUrl.Schema.Schema([table]));
         var target = url.Dialect.SchemaSqlRenderer.RenderObjectName(url.Dialect, null, null, null, name);
         var copy = url.Dialect.SchemaSqlRenderer.RenderObjectName(url.Dialect, null, null, null, copyName);
@@ -62,13 +66,23 @@ public sealed class HiveSchemaTests
             });
             var schema = await Discover(name);
             Assert.That(schema.IsComplete, Is.True, string.Join(", ", schema.Diagnostics.Select(item => item.Message)));
-            var document = new SchemaDocumentExporter().Map(schema.Schema!);
+            var source = schema.Schema!.Tables.Values.Single();
+            var document = new SchemaDocumentExporter().Map(schema.Schema);
             document.Tables.Single().Identity.Name = copyName;
             foreach (var command in new SchemaScriptRenderer(url.Dialect).Plan(new SchemaDocumentMapper().Map(document)))
                 QaSql.Execute(connection, command.CommandText);
             var recreated = await Discover(copyName);
             Assert.That(recreated.IsComplete, Is.True, string.Join(", ", recreated.Diagnostics.Select(item => item.Message)));
-            var discovered = recreated.Schema!.Tables.Values.Single().Columns["id"];
+            Assert.That(recreated.TableTagCoverage, Is.EqualTo(MetadataCoverage.Available));
+            Assert.That(recreated.ColumnTagCoverage, Is.EqualTo(MetadataCoverage.Available));
+            var recreatedTable = recreated.Schema!.Tables.Values.Single();
+            var discovered = recreatedTable.Columns["id"];
+            Assert.That(recreatedTable.Tags, Is.EquivalentTo(table.Tags));
+            Assert.That(recreatedTable.Annotations["myapp.source"], Is.EqualTo(table.Annotations["myapp.source"]));
+            Assert.That(recreatedTable.Annotations, Is.EquivalentTo(source.Annotations));
+            Assert.That(recreatedTable.Annotations.Keys, Has.None.StartsWith("dbu.table.tag."));
+            Assert.That(recreatedTable.Annotations, Does.Not.ContainKey("dbu.column.tags.v1"));
+            Assert.That(discovered.Tags, Is.EquivalentTo(column.Tags));
             Assert.That(discovered.Description, Is.EqualTo(column.Description));
             Assert.That(discovered.Annotations, Is.EquivalentTo(column.Annotations));
 

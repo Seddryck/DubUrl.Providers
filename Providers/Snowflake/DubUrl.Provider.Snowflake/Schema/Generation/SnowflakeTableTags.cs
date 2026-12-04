@@ -18,13 +18,13 @@ internal static class SnowflakeTableTags
     {
         var match = QualifiedTag.Match(key);
         if (!match.Success)
-            throw new NotSupportedException($"Snowflake annotation '{key}' requires a database-qualified and schema-qualified tag name.");
+            throw new NotSupportedException($"Snowflake tag '{key}' requires a database-qualified and schema-qualified tag name.");
 
         var parts = match.Groups["part"].Captures.Select(capture => capture.Value[0] == '"'
             ? capture.Value[1..^1].Replace("\"\"", "\"", StringComparison.Ordinal)
             : capture.Value.ToUpperInvariant()).ToArray();
         if (parts[0] == "SNOWFLAKE" || parts.Any(part => part.EnumerateRunes().Count() > 255))
-            throw new NotSupportedException($"Snowflake annotation '{key}' cannot be applied as a user-defined tag.");
+            throw new NotSupportedException($"Snowflake tag '{key}' cannot be applied as a user-defined tag.");
 
         return string.Join('.', parts.Select(SnowflakeStructuredTypes.QuoteIdentifier));
     }

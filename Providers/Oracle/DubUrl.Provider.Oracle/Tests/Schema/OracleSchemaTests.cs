@@ -23,6 +23,23 @@ public class OracleSchemaTests
         Assert.That(() => new SchemaScriptRenderer(dialect.WithServerVersion(new(19, 27))).Plan(model), Throws.TypeOf<NotSupportedException>());
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void TagsRequireAnOracleVersionWithAnnotations(bool tableScope)
+    {
+        var tags = new Dictionary<string, string> { ["pii"] = "false" };
+        var column = new Column("id", DbType.Int32) { Tags = tableScope ? new Dictionary<string, string>() : tags };
+        var table = new Table(new DatabaseObjectName("items"), [column])
+        { Tags = tableScope ? tags : new Dictionary<string, string>() };
+        var model = new DubUrl.Schema.Schema([table]);
+        var dialect = (OracleDialect)Dialect();
+
+        Assert.That(new SchemaScriptRenderer(dialect.WithServerVersion(new(19, 28))).Plan(model)[1].CommandText,
+            Does.Contain("""ANNOTATIONS (ADD "duburl.tag.pii" 'false')"""));
+        Assert.That(() => new SchemaScriptRenderer(dialect.WithServerVersion(new(19, 27))).Plan(model),
+            Throws.TypeOf<NotSupportedException>());
+    }
+
     private static IDialect Dialect()
     {
         var builder = new DialectRegistryBuilder();
