@@ -8,7 +8,8 @@ using DubUrl.Schema.Renderers;
 namespace DubUrl.Provider.SqlServer.Schema.Generation;
 
 internal sealed class TSqlSchemaSqlRenderer : StandardSchemaSqlRenderer, IUniqueConstraintSqlRenderer, IColumnDefaultSqlRenderer,
-    IStructuredColumnSqlRenderer, IHierarchySqlRenderer, IColumnDefinitionSqlRenderer, ITableAnnotationSqlRenderer, IColumnAnnotationSqlRenderer, ITableTagSqlRenderer, IColumnTagSqlRenderer
+    IStructuredColumnSqlRenderer, IHierarchySqlRenderer, IColumnDefinitionSqlRenderer, ITableAnnotationSqlRenderer, IColumnAnnotationSqlRenderer,
+    ITableTagSqlRenderer, IColumnTagSqlRenderer, IColumnSensitivityClassificationSqlRenderer
 {
     internal static TSqlSchemaSqlRenderer Default { get; } = new();
     internal const int NativeStructuredVersion = 17;
@@ -262,6 +263,49 @@ internal sealed class TSqlSchemaSqlRenderer : StandardSchemaSqlRenderer, IUnique
             yield return new(RenderExtendedProperty(target, SqlServerTags.Encode(key), value, column),
                 SchemaSqlOperation.Comment, objectName);
         }
+    }
+
+    public bool SupportsColumnSensitivityClassifications(IDialect dialect)
+        => dialect is not TSqlDialect { ServerVersion.Major: < 15 };
+
+    public IReadOnlyList<SchemaSqlCommand> PlanColumnSensitivityClassifications(IDialect dialect, DatabaseObjectName table,
+        IReadOnlyDictionary<string, ColumnSensitivityClassification> classifications)
+    {
+        if (!SupportsColumnSensitivityClassifications(dialect))
+            throw new NotSupportedException("Native sensitivity classifications require SQL Server 2019 or later.");
+        if (table.Catalog is not null && table.Database is null)
+            throw new NotSupportedException("SQL Server sensitivity classifications qualified by a catalog also require a database name.");
+
+        return classifications.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair =>
+        {
+            var (column, classification) = pair;
+            var options = new List<string>(5);
+            AddClassificationOption(options, "LABEL", classification.Label);
+            AddClassificationOption(options, "LABEL_ID", classification.LabelId);
+            AddClassificationOption(options, "INFORMATION_TYPE", classification.InformationType);
+            AddClassificationOption(options, "INFORMATION_TYPE_ID", classification.InformationTypeId);
+            if (classification.Rank is { } rank)
+                options.Add($"RANK = {rank.ToString().ToUpperInvariant()}");
+
+            // ADD SENSITIVITY CLASSIFICATION accepts schema.table.column in the current database.
+            var target = QuoteIdentifierParts(dialect, table.Schema, table.Name, column);
+            var statement = $"ADD SENSITIVITY CLASSIFICATION TO {target} WITH ({string.Join(", ", options)});";
+            if (table.Database is not null)
+            {
+                var procedure = QuoteIdentifierParts(dialect, table.Catalog, table.Database, "sys", "sp_executesql");
+                statement = $"EXEC {procedure} {UnicodeLiteral(statement)};";
+            }
+            return new SchemaSqlCommand(statement, SchemaSqlOperation.Comment, $"{table}.{column}");
+        }).ToArray();
+    }
+
+    private static void AddClassificationOption(List<string> options, string name, string? value)
+    {
+        if (value is null)
+            return;
+        if (value.Length > 128 || value.Contains('\0'))
+            throw new NotSupportedException($"SQL Server sensitivity classification {name} must fit in sysname.");
+        options.Add($"{name} = {UnicodeLiteral(value)}");
     }
 
     private static string UnicodeLiteral(string value) => $"N'{value.Replace("'", "''")}'";
