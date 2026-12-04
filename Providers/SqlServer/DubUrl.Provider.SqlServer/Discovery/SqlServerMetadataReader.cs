@@ -11,7 +11,8 @@ using DubUrl.Schema.Constraints;
 namespace DubUrl.Provider.SqlServer.Discovery;
 
 public sealed class SqlServerMetadataReader : CatalogSchemaMetadataReader, ISchemaMetadataReader,
-    IUniqueConstraintMetadataReader, IStructuredColumnMetadataReader, IHierarchyMetadataReader, ISchemaTagMetadataReader
+    IUniqueConstraintMetadataReader, IStructuredColumnMetadataReader, IHierarchyMetadataReader, ISchemaTagMetadataReader,
+    ISchemaSensitivityClassificationMetadataReader
 {
     private readonly ConditionalWeakTable<MetadataKey, UniqueConstraintMetadata> nullPolicies = new();
     private readonly ConditionalWeakTable<MetadataColumn, StructuredColumnMetadata> structuredTypes = new();
@@ -217,6 +218,82 @@ public sealed class SqlServerMetadataReader : CatalogSchemaMetadataReader, ISche
             cancellationToken.ThrowIfCancellationRequested();
             return new() { TableCoverage = MetadataCoverage.Inaccessible, ColumnCoverage = MetadataCoverage.Inaccessible };
         }
+    }
+
+    private const string ClassificationAccessSql = """
+        SELECT CAST(CASE WHEN OBJECT_ID(N'sys.sensitivity_classifications', N'V') IS NULL THEN 0 ELSE 1 END AS bit) AS supported,
+               HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'VIEW ANY SENSITIVITY CLASSIFICATION') AS can_read
+        """;
+
+    private const string ClassificationsSql = """
+        SELECT s.name AS schema_name, t.name AS table_name, c.name AS column_name,
+            sc.label, sc.label_id, sc.information_type, sc.information_type_id, sc.rank
+        FROM sys.sensitivity_classifications sc
+        JOIN sys.tables t ON t.object_id = sc.major_id
+        JOIN sys.schemas s ON s.schema_id = t.schema_id
+        JOIN sys.columns c ON c.object_id = t.object_id AND c.column_id = sc.minor_id
+        WHERE sc.class = 1 AND t.is_ms_shipped = 0
+        """;
+
+    public async Task<SchemaSensitivityClassificationMetadata> ReadSensitivityClassificationsAsync(DbConnection connection,
+        DiscoveryOptions options, SchemaMetadata metadata, CancellationToken cancellationToken)
+    {
+        if (metadata.Tables.Count == 0)
+            return new() { Coverage = MetadataCoverage.Available };
+
+        try
+        {
+            var access = (await QueryAsync(connection, ClassificationAccessSql, cancellationToken).ConfigureAwait(false)).Single();
+            if (access.Bool("supported") != true)
+                return new() { Coverage = MetadataCoverage.Unsupported };
+            if (access.Int("can_read") != 1)
+                return new() { Coverage = MetadataCoverage.Inaccessible };
+
+            var columns = metadata.Tables.SelectMany(table => table.Columns.Select(column => (table.Identity, column.Name))).ToHashSet();
+            var rows = await QueryAsync(connection, ClassificationsSql, cancellationToken).ConfigureAwait(false);
+            var classifications = new Dictionary<(MetadataName, string), ColumnSensitivityClassification>();
+            var coverage = MetadataCoverage.Available;
+            foreach (var row in rows)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (row.Text("column_name") is not { } column)
+                    continue;
+                var key = (Identity(row), column);
+                if (!columns.Contains(key))
+                    continue;
+                if (ReadClassification(row) is { } classification && classifications.TryAdd(key, classification))
+                    continue;
+                coverage = MetadataCoverage.Unrepresentable;
+            }
+            return new() { Coverage = coverage, Columns = classifications };
+        }
+        catch (DbException)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return new() { Coverage = MetadataCoverage.Inaccessible };
+        }
+    }
+
+    private static ColumnSensitivityClassification? ReadClassification(CatalogRow row)
+    {
+        var label = row.Text("label");
+        var labelId = row.Text("label_id");
+        var informationType = row.Text("information_type");
+        var informationTypeId = row.Text("information_type_id");
+        var rankValue = row.Int("rank");
+        SensitivityRank? rank = rankValue switch
+        {
+            0 => SensitivityRank.None,
+            10 => SensitivityRank.Low,
+            20 => SensitivityRank.Medium,
+            30 => SensitivityRank.High,
+            40 => SensitivityRank.Critical,
+            _ => null
+        };
+        if ((rank is null && rankValue is not null)
+            || (label is null && labelId is null && informationType is null && informationTypeId is null && rank is null))
+            return null;
+        return new(label, labelId, informationType, informationTypeId, rank);
     }
 
     public async Task<StructuredSchemaMetadata> ReadWithStructuredTypesAsync(DbConnection connection,
