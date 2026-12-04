@@ -17,6 +17,7 @@ namespace DubUrl.Provider.DuckDb.Mapping;
     "DuckDB.NET.Data"
 )]
 [DubUrl.BulkCopy.BulkCopyProvider("DubUrl.Provider.DuckDb.Native.BulkCopy", "DubUrl.Provider.DuckDb.Native.BulkCopy.DuckDbBulkCopyProvider")]
+[DubUrl.Provider.DuckDb.Discovery.DuckDbAnalyticalDiscovery]
 [DubUrl.Discovery.SchemaDiscovery(typeof(DubUrl.Provider.DuckDb.Discovery.DuckDbMetadataReader))]
 [ReadOnlyConnection("access_mode", "READ_ONLY", "DataSource", "SELECT readonly FROM duckdb_databases() WHERE database_name = current_database()")]
 [DubUrl.Authentication.FileSecretConnection("ENCRYPTION_KEY", "DubUrl.Provider.DuckDb.Native", "DubUrl.Provider.DuckDb.Native.EncryptedConnectionFactory")]
