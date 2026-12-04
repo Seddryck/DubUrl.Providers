@@ -40,7 +40,7 @@ public class SnowflakeAnnotationTests
         var options = new DiscoveryOptions
         {
             Tables = [new(name)],
-            Features = [SchemaFeature.Tables, SchemaFeature.Columns, SchemaFeature.Annotations],
+            Features = [SchemaFeature.Tables, SchemaFeature.Columns],
         };
         var inspector = new SchemaInspector();
         var reader = new SnowflakeMetadataReader();
@@ -60,7 +60,7 @@ public class SnowflakeAnnotationTests
             await Execute($"ALTER TABLE {name} MODIFY COLUMN ID SET TAG {columnTag} = 'column only';");
             var original = await inspector.InspectAsync(connection, reader, options);
             Assert.That(original.IsComplete, Is.True, string.Join(", ", original.Diagnostics.Select(item => item.Message)));
-            var annotation = original.Schema!.Tables.Values.Single().Annotations.Single();
+            var annotation = original.Schema!.Tables.Values.Single().Tags.Single();
             Assert.That(annotation.Key, Does.EndWith("." + directTag));
             Assert.That(annotation.Value, Is.EqualTo("L'équipe\\data"));
 
@@ -74,7 +74,7 @@ public class SnowflakeAnnotationTests
 
             var recreated = await inspector.InspectAsync(connection, reader, options);
             Assert.That(recreated.IsComplete, Is.True, string.Join(", ", recreated.Diagnostics.Select(item => item.Message)));
-            Assert.That(recreated.Schema!.Tables.Values.Single().Annotations, Is.EqualTo(new[] { annotation }));
+            Assert.That(recreated.Schema!.Tables.Values.Single().Tags, Is.EqualTo(new[] { annotation }));
         }
         finally
         {

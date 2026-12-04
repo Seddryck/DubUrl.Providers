@@ -35,15 +35,18 @@ public class SnowflakeMetadataReaderTests
         var commands = new List<CommandLog>();
         var connection = Catalog(commands, () => Tables(Identity),
             () => Columns(Column(Identity, "vector", 1, "VECTOR(INT, 4)", "YES")),
+            () => TagRows(),
             () => Result(["COLUMN_NAME", "TAG_DATABASE", "TAG_SCHEMA", "TAG_NAME", "TAG_VALUE"],
-                [["vector", "GOV", "TAGS", "OWNER", "analytics"],
+                [["vector", "GOV", "TAGS", "OWNER", "false"], ["vector", "GOV", "TAGS", "OWNER", "false"],
                  ["vector", "GOV", "TAGS", "MULTI", "one"], ["vector", "GOV", "TAGS", "MULTI", "two"]]));
 
-        var options = Options with { Features = [SchemaFeature.Tables, SchemaFeature.Columns, SchemaFeature.ColumnAnnotations] };
-        var result = await new SnowflakeMetadataReader().ReadWithStructuredTypesAsync(connection.Object, options, default);
-        Assert.That(result.Metadata.Tables.Single().Columns.Single().Annotations["GOV.TAGS.OWNER"], Is.EqualTo("analytics"));
-        Assert.That(result.StructuredColumns[new(Identity, "vector")].Type, Is.EqualTo(Native(new VectorType(DbType.Int32, 4))));
-        Assert.That(result.Metadata.Diagnostics.Single().Coverage, Is.EqualTo(MetadataCoverage.Unrepresentable));
+        var result = await new SchemaInspector().InspectAsync(connection.Object, new SnowflakeMetadataReader(), Options);
+        var column = result.Schema!.Tables.Values.Single().Columns["vector"];
+        Assert.That(column.Tags, Is.EquivalentTo(new Dictionary<string, string> { ["GOV.TAGS.OWNER"] = "false" }));
+        Assert.That(column.Annotations, Is.Empty);
+        Assert.That(column.StructuredType, Is.EqualTo(Native(new VectorType(DbType.Int32, 4))));
+        Assert.That(result.ColumnTagCoverage, Is.EqualTo(MetadataCoverage.Unrepresentable));
+        Assert.That(result.TableTagCoverage, Is.EqualTo(MetadataCoverage.Available));
         Assert.That(commands.Last().Sql, Does.Contain("TAG_REFERENCES_ALL_COLUMNS").And.Contain("APPLY_METHOD = 'MANUAL'"));
     }
 
@@ -82,7 +85,7 @@ public class SnowflakeMetadataReaderTests
             Is.EqualTo(Native(new StructType([new("item.id", Integer, false), new("MixedCase", new JsonType(), true)]))));
         Assert.That(table.Columns["vector"].StructuredType, Is.EqualTo(Native(new VectorType(DbType.Single, 12))));
 
-        Assert.That(commands, Has.Count.EqualTo(3));
+        Assert.That(commands, Has.Count.EqualTo(5));
         Assert.That(commands[0].Sql, Does.Contain("FROM \"Test\"\"Db\".INFORMATION_SCHEMA.TABLES"));
         Assert.That(commands[1].Sql, Does.Contain("FROM \"Test\"\"Db\".INFORMATION_SCHEMA.COLUMNS"));
         foreach (var command in commands.Take(2))
@@ -152,22 +155,23 @@ public class SnowflakeMetadataReaderTests
             () => Columns(Column(Identity, "id", 1, "NUMBER", "NO", 10, 0)),
             () => TagRows(["GOV", "TAGS", "OWNER", "L'équipe\\data"],
                 ["GOV", "Other.Schema", "OWNER", "finance"], ["GOV", "TAGS", "Quoted\"Tag", ""]));
-        var options = Options with { Features = [.. Options.Features, SchemaFeature.Annotations] };
-        var result = await new SchemaInspector().InspectAsync(connection.Object, new SnowflakeMetadataReader(), options);
+        var result = await new SchemaInspector().InspectAsync(connection.Object, new SnowflakeMetadataReader(), Options);
 
         Assert.That(result.IsComplete, Is.True);
-        Assert.That(commands, Has.Count.EqualTo(3));
+        Assert.That(commands, Has.Count.EqualTo(4));
         Assert.That(commands[2].Sql, Does.Contain("FROM TABLE(\"Test\"\"Db\".INFORMATION_SCHEMA.TAG_REFERENCES(?, 'TABLE'))")
             .And.Contain("DOMAIN = 'TABLE' AND LEVEL = 'TABLE' AND COLUMN_NAME IS NULL")
             .And.Contain("APPLY_METHOD = 'MANUAL' AND TAG_DATABASE <> 'SNOWFLAKE'"));
         Assert.That(commands[2].Bindings, Is.EqualTo(new[] { "\"Test\"\"Db\".\"Mixed.Schema\".\"a\"\"b\"" }));
-        var annotations = new Dictionary<string, string>
+        var tags = new Dictionary<string, string>
         {
             ["GOV.TAGS.OWNER"] = "L'équipe\\data",
             ["GOV.\"Other.Schema\".OWNER"] = "finance",
             ["GOV.TAGS.\"Quoted\"\"Tag\""] = "",
         };
-        Assert.That(result.Schema!.Tables.Values.Single().Annotations, Is.EquivalentTo(annotations));
+        Assert.That(result.Schema!.Tables.Values.Single().Tags, Is.EquivalentTo(tags));
+
+        Assert.That(result.Schema.Tables.Values.Single().Annotations, Is.Empty);
 
         using var stream = new MemoryStream();
         new SchemaDocumentWriter().Write(stream, new SchemaDocumentExporter().Map(result.Schema), SchemaDocumentFormat.Json);
@@ -183,19 +187,16 @@ public class SnowflakeMetadataReaderTests
     [TestCase(true)]
     public async Task ReportsTagReadFailuresAndMultiValueAssignments(bool inaccessible)
     {
-        var options = Options with { Features = [.. Options.Features, SchemaFeature.Annotations], AllowPartial = true };
+        var options = Options with { AllowPartial = true };
         var connection = Catalog([], () => Tables(Identity),
             () => Columns(Column(Identity, "id", 1, "NUMBER", "NO", 10, 0)),
             () => inaccessible ? throw new CatalogException() : TagRows(
                 ["GOV", "TAGS", "REGION", "eu"], ["GOV", "TAGS", "REGION", "na"],
                 ["GOV", "TAGS", "OWNER", "finance"]));
-        ISchemaMetadataReader reader = new SnowflakeMetadataReader();
-        var metadata = await reader.ReadAsync(connection.Object, options);
-        var result = new SchemaInspector().Map(metadata, options);
-        var diagnostic = result.Diagnostics.Single(item => item.Feature == SchemaFeature.Annotations && item.Object == Identity);
-        Assert.That(diagnostic.Coverage, Is.EqualTo(inaccessible ? MetadataCoverage.Inaccessible : MetadataCoverage.Unrepresentable));
-        Assert.That(diagnostic.Message, Does.Not.Contain("private driver detail"));
-        Assert.That(result.Schema!.Tables.Values.Single().Annotations.Keys,
+        var result = await new SchemaInspector().InspectAsync(connection.Object, new SnowflakeMetadataReader(), options);
+        Assert.That(result.TableTagCoverage, Is.EqualTo(inaccessible ? MetadataCoverage.Inaccessible : MetadataCoverage.Unrepresentable));
+        Assert.That(result.ColumnTagCoverage, Is.EqualTo(MetadataCoverage.Available));
+        Assert.That(result.Schema!.Tables.Values.Single().Tags.Keys,
             Is.EqualTo(inaccessible ? Array.Empty<string>() : new[] { "GOV.TAGS.OWNER" }));
     }
 
@@ -243,7 +244,9 @@ public class SnowflakeMetadataReaderTests
                 ItExpr.IsAny<CommandBehavior>(), ItExpr.IsAny<CancellationToken>()).Returns(() =>
             {
                 commands.Add(new(command.Object.CommandText, parameters.Cast<DbParameter>().Select(item => item.Value).ToArray()));
-                return Task.FromResult<DbDataReader>(remaining.Dequeue()().CreateDataReader());
+                var rows = remaining.Count == 0 && command.Object.CommandText.Contains("TAG_REFERENCES", StringComparison.Ordinal)
+                    ? TagRows() : remaining.Dequeue()();
+                return Task.FromResult<DbDataReader>(rows.CreateDataReader());
             });
             return command.Object;
         });

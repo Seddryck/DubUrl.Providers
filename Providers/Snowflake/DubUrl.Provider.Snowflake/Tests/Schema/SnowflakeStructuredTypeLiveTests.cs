@@ -39,14 +39,14 @@ public class SnowflakeStructuredTypeLiveTests
         var renderer = new SchemaScriptRenderer(dialect);
         var tagName = dialect.SchemaSqlRenderer.RenderObjectName(dialect, null, database, schema, prefix);
         var column = new Column("ID", DbType.Int32, description: "Owner's description")
-        { Annotations = new Dictionary<string, string> { [tagName] = "analytics's data" } };
+        { Tags = new Dictionary<string, string> { [tagName] = "analytics's data" } };
 
         async Task<Table> Discover(string name)
         {
             var result = await new SchemaInspector().InspectAsync(connection, new SnowflakeMetadataReader(), new()
             {
                 Tables = [new(name, schema, database)],
-                Features = [SchemaFeature.Tables, SchemaFeature.Columns, SchemaFeature.Comments, SchemaFeature.ColumnAnnotations]
+                Features = [SchemaFeature.Tables, SchemaFeature.Columns, SchemaFeature.Comments]
             });
             Assert.That(result.IsComplete, Is.True, string.Join(", ", result.Diagnostics.Select(item => item.Message)));
             return result.Schema!.Tables.Values.Single();
@@ -59,14 +59,14 @@ public class SnowflakeStructuredTypeLiveTests
                 await ExecuteAsync(connection, command.CommandText);
             var discovered = await Discover(source);
             var original = discovered.Columns[column.Name];
-            Assert.That(original.Annotations.Values, Is.EqualTo(column.Annotations.Values));
+            Assert.That(original.Tags.Values, Is.EqualTo(column.Tags.Values));
             var document = new SchemaDocumentExporter().Map(new([discovered]));
             document.Tables.Single().Identity.Name = target;
             foreach (var command in renderer.Plan(new SchemaDocumentMapper().Map(document)))
                 await ExecuteAsync(connection, command.CommandText);
             var recreated = (await Discover(target)).Columns[column.Name];
             Assert.That(recreated.Description, Is.EqualTo(column.Description));
-            Assert.That(recreated.Annotations, Is.EquivalentTo(original.Annotations));
+            Assert.That(recreated.Tags, Is.EquivalentTo(original.Tags));
         }
         finally
         {

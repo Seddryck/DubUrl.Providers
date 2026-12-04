@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using DubUrl.Provider.Snowflake.Sql;
 using DubUrl.Querying.Dialects;
 using DubUrl.Schema;
@@ -7,38 +8,91 @@ using DubUrl.Schema.Renderers;
 namespace DubUrl.Provider.Snowflake.Schema.Generation;
 
 internal sealed class SnowflakeSchemaSqlRenderer : StandardSchemaSqlRenderer, IColumnDefaultSqlRenderer,
-    IStructuredColumnSqlRenderer, ITableAnnotationSqlRenderer, IColumnAnnotationSqlRenderer
+    IStructuredColumnSqlRenderer, ITableAnnotationSqlRenderer, IColumnAnnotationSqlRenderer, ITableTagSqlRenderer, IColumnTagSqlRenderer
 {
     internal static SnowflakeSchemaSqlRenderer Default { get; } = new();
 
+    // Keep normalized assignments with their commands so legacy annotations and tags can be checked together.
+    private readonly ConditionalWeakTable<SchemaSqlCommand, TagAssignment> tagAssignments = new();
+
     public IReadOnlyList<SchemaSqlCommand> PlanTableAnnotations(IDialect dialect, DatabaseObjectName table,
         IReadOnlyDictionary<string, string> annotations)
-    {
-        if (annotations.Count == 0)
-            return [];
-
-        var names = new HashSet<string>(StringComparer.Ordinal);
-        var assignments = new List<string>(annotations.Count);
-        foreach (var (key, value) in annotations.OrderBy(item => item.Key, StringComparer.Ordinal))
-        {
-            var tag = SnowflakeTableTags.RenderName(key);
-            if (!names.Add(tag))
-                throw new NotSupportedException($"Snowflake annotation '{key}' names a tag that is already assigned.");
-            if (value.EnumerateRunes().Count() > 256)
-                throw new NotSupportedException($"Snowflake tag '{key}' cannot have a value longer than 256 characters.");
-            assignments.Add($"{tag} = {SnowflakeTableTags.Literal(value)}");
-        }
-        var name = RenderObjectName(dialect, table.Catalog, table.Database, table.Schema, table.Name);
-        return [new($"ALTER TABLE {name} SET TAG {string.Join(", ", assignments)};", SchemaSqlOperation.Comment, table.ToString())];
-    }
+        => PlanTableTags(dialect, table, annotations);
 
     public IReadOnlyList<SchemaSqlCommand> PlanColumnAnnotations(IDialect dialect, DatabaseObjectName table,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> annotations)
+        => PlanColumnTags(dialect, table, annotations);
+
+    public IReadOnlyList<SchemaSqlCommand> PlanTableTags(IDialect dialect, DatabaseObjectName table,
+        IReadOnlyDictionary<string, string> tags)
+    {
+        if (tags.Count == 0) return [];
+        var target = RenderObjectName(dialect, table.Catalog, table.Database, table.Schema, table.Name);
+        return [PlanTags($"ALTER TABLE {target} SET TAG", table.ToString(), tags)];
+    }
+
+    public IReadOnlyList<SchemaSqlCommand> PlanColumnTags(IDialect dialect, DatabaseObjectName table,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> tags)
     {
         var target = RenderObjectName(dialect, table.Catalog, table.Database, table.Schema, table.Name);
-        return annotations.Select(column => new SchemaSqlCommand(
-            $"ALTER TABLE {target} MODIFY COLUMN {RenderIdentifier(dialect, column.Key)} SET TAG {SnowflakeColumnTags.Assignments(column.Value)};",
-            SchemaSqlOperation.Comment, $"{table}.{column.Key}")).ToArray();
+        return tags.Where(column => column.Value.Count > 0).Select(column => PlanTags(
+            $"ALTER TABLE {target} MODIFY COLUMN {RenderIdentifier(dialect, column.Key)} SET TAG",
+            $"{table}.{column.Key}", column.Value)).ToArray();
+    }
+
+    private SchemaSqlCommand PlanTags(string prefix, string target, IReadOnlyDictionary<string, string> tags)
+    {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (key, value) in tags.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            if (value.EnumerateRunes().Count() > 256)
+                throw new NotSupportedException($"Snowflake tag '{key}' cannot have a value longer than 256 characters.");
+            if (!values.TryAdd(SnowflakeTableTags.RenderName(key), value))
+                throw new NotSupportedException($"Snowflake tag '{key}' is already assigned on '{target}'.");
+        }
+        var assignment = new TagAssignment(prefix, values);
+        var command = new SchemaSqlCommand(assignment.Render(values), SchemaSqlOperation.Comment, target);
+        tagAssignments.Add(command, assignment);
+        return command;
+    }
+
+    public override IReadOnlyList<SchemaSqlCommand> PlanCommands(IDialect dialect, IReadOnlyList<SchemaSqlCommand> statements)
+    {
+        var seen = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+        var commands = new List<SchemaSqlCommand>(statements.Count);
+        foreach (var command in statements)
+        {
+            if (!tagAssignments.TryGetValue(command, out var assignment))
+            {
+                commands.Add(command);
+                continue;
+            }
+
+            if (seen.TryAdd(assignment.Prefix, new(assignment.Values, StringComparer.Ordinal)))
+            {
+                commands.Add(command);
+                continue;
+            }
+
+            var previous = seen[assignment.Prefix];
+            var remaining = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (name, value) in assignment.Values)
+            {
+                if (previous.TryAdd(name, value))
+                    remaining.Add(name, value);
+                else if (previous[name] != value)
+                    throw new NotSupportedException($"Snowflake object '{command.ObjectName}' declares different values for tag '{name}' and its legacy annotation.");
+            }
+            if (remaining.Count != 0)
+                commands.Add(command with { CommandText = assignment.Render(remaining) });
+        }
+        return base.PlanCommands(dialect, commands);
+    }
+
+    private sealed record TagAssignment(string Prefix, Dictionary<string, string> Values)
+    {
+        public string Render(IReadOnlyDictionary<string, string> values)
+            => $"{Prefix} {string.Join(", ", values.Select(pair => $"{pair.Key} = {SnowflakeTableTags.Literal(pair.Value)}"))};";
     }
 
     public string? RenderStructuredType(IDialect dialect, StructuredColumnTypeContext context)
