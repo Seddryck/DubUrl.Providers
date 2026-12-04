@@ -8,7 +8,7 @@ internal static class OracleColumnAnnotations
         SELECT annotation_owner AS schema_name, object_name AS table_name, column_name,
           annotation_name, annotation_value
         FROM all_annotations_usage
-        WHERE object_type = 'TABLE' AND column_name IS NOT NULL AND domain_name IS NULL
+        WHERE object_type = 'TABLE' AND domain_name IS NULL
         """;
 
     internal static bool Supports(Version version)
@@ -18,7 +18,7 @@ internal static class OracleColumnAnnotations
         string column, List<DiscoveryDiagnostic> diagnostics)
     {
         var annotations = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var group in rows.GroupBy(row => row.Text("annotation_name"), StringComparer.Ordinal))
+        foreach (var group in rows.Where(row => !OracleTags.IsReserved(row.Text("annotation_name"))).GroupBy(row => row.Text("annotation_name"), StringComparer.Ordinal))
         {
             var values = group.Select(row => row.Text("annotation_value")).Distinct(StringComparer.Ordinal).ToArray();
             if (group.Key is { } key && values is [string value] && IsWritable(key, value))
@@ -33,12 +33,16 @@ internal static class OracleColumnAnnotations
     internal static string Render(IReadOnlyDictionary<string, string> annotations)
         => string.Join(", ", annotations.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair =>
         {
-            if (!IsWritable(pair.Key, pair.Value))
-                throw new NotSupportedException($"Oracle column annotation '{pair.Key}' requires a valid name and nonempty text.");
-            return $"ADD \"{pair.Key}\" '{pair.Value.Replace("'", "''", StringComparison.Ordinal)}'";
+            if (OracleTags.IsReserved(pair.Key) || !IsWritable(pair.Key, pair.Value))
+                throw new NotSupportedException($"Oracle column annotation '{pair.Key}' requires a valid, non-reserved name and nonempty text.");
+            return $"ADD \"{pair.Key}\" {Literal(pair.Value)}";
         }));
 
+    internal static string Literal(string value) => $"'{value.Replace("'", "''", StringComparison.Ordinal)}'";
+
+    internal static bool IsWritableName(string name)
+        => name.Length <= 1024 && !string.IsNullOrWhiteSpace(name) && !name.Contains('"') && !name.Contains('\0');
+
     private static bool IsWritable(string key, string value)
-        => key.Length <= 1024 && !string.IsNullOrWhiteSpace(key) && !key.Contains('"') && !key.Contains('\0')
-            && value.Length is > 0 and <= 4000 && !value.Contains('\0');
+        => IsWritableName(key) && value.Length is > 0 and <= 4000 && !value.Contains('\0');
 }
