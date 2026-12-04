@@ -9,7 +9,7 @@ namespace DubUrl.Provider.Spark.Sql;
 
 internal class SparkSchemaSqlRenderer : StandardSchemaSqlRenderer, ITableDefinitionSqlRenderer,
     IColumnDefinitionSqlRenderer, ITableDescriptionSqlRenderer, IColumnDefaultSqlRenderer, ISchemaCommandSqlRenderer,
-    IStructuredColumnSqlRenderer, ITableAnnotationSqlRenderer, IColumnAnnotationSqlRenderer
+    IStructuredColumnSqlRenderer, ITableAnnotationSqlRenderer, IColumnAnnotationSqlRenderer, ITableTagSqlRenderer, IColumnTagSqlRenderer
 {
     public static new SparkSchemaSqlRenderer Instance { get; } = new();
 
@@ -131,6 +131,26 @@ internal class SparkSchemaSqlRenderer : StandardSchemaSqlRenderer, ITableDefinit
         return properties.Count == 0 ? " USING DELTA" : $" USING DELTA TBLPROPERTIES ({string.Join(", ", properties)})";
     }
 
+    IReadOnlyList<SchemaSqlCommand> ITableTagSqlRenderer.PlanTableTags(IDialect dialect, DatabaseObjectName table,
+        IReadOnlyDictionary<string, string> tags)
+        => tags.Count == 0 ? [] : PlanProperties(
+            RenderObjectName(dialect, table.Catalog, table.Database, table.Schema, table.Name), table,
+            tags.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(SparkHiveTagProperties.TableProperty));
+
+    IReadOnlyList<SchemaSqlCommand> IColumnTagSqlRenderer.PlanColumnTags(IDialect dialect, DatabaseObjectName table,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> tags)
+        => tags.Count == 0 ? [] : PlanProperties(
+            RenderObjectName(dialect, table.Catalog, table.Database, table.Schema, table.Name), table,
+            [new(SparkHiveTagProperties.Columns, ColumnAnnotationProperty.Encode(tags))]);
+
+    private static IReadOnlyList<SchemaSqlCommand> PlanProperties(string name, DatabaseObjectName table,
+        IEnumerable<KeyValuePair<string, string>> properties)
+    {
+        var assignments = properties.Select(pair => $"{SparkStringFormatter.Quote(pair.Key)} = {SparkStringFormatter.Quote(pair.Value)}");
+        return [new($"ALTER TABLE {name} SET TBLPROPERTIES ({string.Join(", ", assignments)});",
+            SchemaSqlOperation.Comment, table.ToString())];
+    }
+
     public IReadOnlyList<SchemaSqlCommand> PlanTableAnnotations(IDialect dialect, DatabaseObjectName table,
         IReadOnlyDictionary<string, string> annotations)
     {
@@ -140,12 +160,11 @@ internal class SparkSchemaSqlRenderer : StandardSchemaSqlRenderer, ITableDefinit
         var name = RenderObjectName(dialect, table.Catalog, table.Database, table.Schema, table.Name);
         foreach (var key in annotations.Keys)
         {
-            if (key.Length == 0 || SparkTableProperties.IsReserved(key) || (dialect is DatabricksSqlDialect && SparkTableProperties.IsDelta(key)))
+            var reserved = dialect is DatabricksSqlDialect ? SparkTableProperties.IsDelta(key) : SparkHiveTagProperties.IsReserved(key);
+            if (key.Length == 0 || SparkTableProperties.IsReserved(key) || reserved)
                 throw new NotSupportedException($"Table property '{key}' cannot be set as an annotation on {name}.");
         }
-        var properties = annotations.OrderBy(annotation => annotation.Key, StringComparer.Ordinal).Select(annotation =>
-            $"{SparkStringFormatter.Quote(annotation.Key)} = {SparkStringFormatter.Quote(annotation.Value)}");
-        return [new($"ALTER TABLE {name} SET TBLPROPERTIES ({string.Join(", ", properties)});", SchemaSqlOperation.Comment, table.ToString())];
+        return PlanProperties(name, table, annotations.OrderBy(pair => pair.Key, StringComparer.Ordinal));
     }
 
     public IReadOnlyList<SchemaSqlCommand> PlanTableChecks(IDialect dialect, DatabaseObjectName table,

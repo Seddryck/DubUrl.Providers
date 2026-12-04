@@ -6,7 +6,7 @@ using DubUrl.Schema.Renderers;
 namespace DubUrl.Provider.Hive.Sql;
 
 internal sealed class HiveSchemaSqlRenderer : StandardSchemaSqlRenderer, ITableAnnotationSqlRenderer, IColumnAnnotationSqlRenderer,
-    IColumnDefinitionSqlRenderer
+    IColumnDefinitionSqlRenderer, ITableTagSqlRenderer, IColumnTagSqlRenderer
 {
     internal static new HiveSchemaSqlRenderer Instance { get; } = new();
 
@@ -49,10 +49,30 @@ internal sealed class HiveSchemaSqlRenderer : StandardSchemaSqlRenderer, ITableA
     };
 
     internal static bool IsManagedProperty(string key)
-        => key.Length == 0 || ColumnAnnotationProperty.IsReserved(key) || ManagedKeys.Contains(key)
+        => key.Length == 0 || ColumnAnnotationProperty.IsReserved(key) || SparkHiveTagProperties.IsReserved(key) || ManagedKeys.Contains(key)
             || key.StartsWith("orc.", StringComparison.OrdinalIgnoreCase)
             || key.StartsWith("compactor.", StringComparison.OrdinalIgnoreCase)
             || key.StartsWith("compactorthreshold.", StringComparison.OrdinalIgnoreCase);
+
+    IReadOnlyList<SchemaSqlCommand> ITableTagSqlRenderer.PlanTableTags(IDialect dialect, DatabaseObjectName table,
+        IReadOnlyDictionary<string, string> tags)
+        => tags.Count == 0 ? [] : PlanProperties(
+            RenderObjectName(dialect, table.Catalog, table.Database, table.Schema, table.Name), table,
+            tags.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(SparkHiveTagProperties.TableProperty));
+
+    IReadOnlyList<SchemaSqlCommand> IColumnTagSqlRenderer.PlanColumnTags(IDialect dialect, DatabaseObjectName table,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> tags)
+        => tags.Count == 0 ? [] : PlanProperties(
+            RenderObjectName(dialect, table.Catalog, table.Database, table.Schema, table.Name), table,
+            [new(SparkHiveTagProperties.Columns, ColumnAnnotationProperty.Encode(tags))]);
+
+    private static IReadOnlyList<SchemaSqlCommand> PlanProperties(string name, DatabaseObjectName table,
+        IEnumerable<KeyValuePair<string, string>> properties)
+    {
+        var assignments = properties.Select(pair => $"{Quote(pair.Key)} = {Quote(pair.Value)}");
+        return [new($"ALTER TABLE {name} SET TBLPROPERTIES ({string.Join(", ", assignments)});",
+            SchemaSqlOperation.Comment, table.ToString())];
+    }
 
     public IReadOnlyList<SchemaSqlCommand> PlanTableAnnotations(IDialect dialect, DatabaseObjectName table,
         IReadOnlyDictionary<string, string> annotations)
@@ -66,9 +86,7 @@ internal sealed class HiveSchemaSqlRenderer : StandardSchemaSqlRenderer, ITableA
             if (IsManagedProperty(key))
                 throw new NotSupportedException($"Hive table property '{key}' cannot be set as an annotation on {name}.");
         }
-        var properties = annotations.OrderBy(annotation => annotation.Key, StringComparer.Ordinal).Select(annotation =>
-            $"{Quote(annotation.Key)} = {Quote(annotation.Value)}");
-        return [new($"ALTER TABLE {name} SET TBLPROPERTIES ({string.Join(", ", properties)});", SchemaSqlOperation.Comment, table.ToString())];
+        return PlanProperties(name, table, annotations.OrderBy(pair => pair.Key, StringComparer.Ordinal));
     }
 
     private static string Quote(string value) => "'" + value
