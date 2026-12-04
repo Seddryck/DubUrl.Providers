@@ -200,6 +200,36 @@ public class SnowflakeMetadataReaderTests
             Is.EqualTo(inaccessible ? Array.Empty<string>() : new[] { "GOV.TAGS.OWNER" }));
     }
 
+    [Test]
+    public async Task SemanticCatalogPreservesRolesAndTableScopedMeasures()
+    {
+        var fields = new[] { "catalog", "schema", "view", "logical_table", "name", "type" };
+        var commands = new List<CommandLog>();
+        var fullCatalog = Catalog(commands,
+            () => Result(["catalog", "schema", "name"], [["DB", "ANALYTICS", "REPORT"]]),
+            () => Result(fields, [["DB", "ANALYTICS", "REPORT", "ORDERS", "REGION", "VARCHAR"]]),
+            () => Result(fields, [["DB", "ANALYTICS", "REPORT", "ORDERS", "AMOUNT", "NUMBER(18,2)"]]),
+            () => Result(fields, [["DB", "ANALYTICS", "REPORT", "ORDERS", "TOTAL", "NUMBER(18,2)"],
+                ["DB", "ANALYTICS", "REPORT", "RETURNS", "TOTAL", "NUMBER(18,2)"]]));
+        using var catalog = fullCatalog.Object;
+
+        var result = await new SnowflakeAnalyticalReader().ReadAsync(catalog);
+
+        var view = new AnalyticalSemanticViewName("DB", "ANALYTICS", "REPORT");
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Objects.Select(item => item.Id), Does.Contain(view.ToObjectId())
+                .And.Contain(view.ToMemberId(AnalyticalObjectKind.DimensionField, "REGION", "ORDERS"))
+                .And.Contain(view.ToMemberId(AnalyticalObjectKind.Fact, "AMOUNT", "ORDERS"))
+                .And.Contain(view.ToMemberId(AnalyticalObjectKind.Measure, "TOTAL", "ORDERS"))
+                .And.Contain(view.ToMemberId(AnalyticalObjectKind.Measure, "TOTAL", "RETURNS")));
+            Assert.That(result.Objects.Where(item => item.Id.Kind == AnalyticalObjectKind.Measure)
+                .Select(item => item.DataType?.NativeType), Is.All.EqualTo("NUMBER(18,2)"));
+            Assert.That(result.Coverage[AnalyticalFeature.Measures], Is.EqualTo(AnalyticalCoverage.Available));
+            Assert.That(commands, Has.Count.EqualTo(4));
+        });
+    }
+
     private static DataTable TagRows(params object?[][] rows)
         => Result(["TAG_DATABASE", "TAG_SCHEMA", "TAG_NAME", "TAG_VALUE"], rows);
 
