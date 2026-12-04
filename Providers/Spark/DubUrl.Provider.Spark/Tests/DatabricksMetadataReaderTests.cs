@@ -346,6 +346,34 @@ public sealed class DatabricksMetadataReaderTests
             ? json ?? throw new CatalogAccessException()
             : throw new AssertionException($"Unexpected scalar query {sql}"));
 
+    [Test]
+    public async Task MetricDiscoveryVerifiesCatalogTypeAndMapsMeasureRolesFromJson()
+    {
+        using var connection = Connection(sql => sql switch
+        {
+            _ when sql.Contains("FROM system.information_schema.tables") =>
+                Rows("catalog schema name", ["c", "s", "report"], ["c", "s", "ordinary"]),
+            "DESCRIBE TABLE EXTENDED `c`.`s`.`report` AS JSON" => Rows("description",
+                ["""{"type":"METRIC_VIEW","columns":[{"name":"region","type":{"name":"string"}},{"name":"revenue","type":{"name":"decimal","precision":28,"scale":2},"is_measure":true}]}"""]),
+            "DESCRIBE TABLE EXTENDED `c`.`s`.`ordinary` AS JSON" => Rows("description", ["""{"type":"VIEW"}"""]),
+            _ => throw new AssertionException(sql)
+        });
+
+        var result = await new DatabricksAnalyticalReader().ReadAsync(connection);
+
+        var view = new AnalyticalSemanticViewName("c", "s", "report");
+        var measure = result.Objects.Single(item => item.Id.Kind == AnalyticalObjectKind.Measure);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Objects.Select(item => item.Id.Kind), Is.EquivalentTo(new[]
+                { AnalyticalObjectKind.SemanticView, AnalyticalObjectKind.DimensionField, AnalyticalObjectKind.Measure }));
+            Assert.That(measure.Id, Is.EqualTo(view.ToMemberId(AnalyticalObjectKind.Measure, "revenue")));
+            Assert.That(measure.Parent, Is.EqualTo(view.ToObjectId()));
+            Assert.That(measure.DataType, Is.EqualTo(new AnalyticalDataType("decimal", DbType.Decimal, null, 28, 2)));
+            Assert.That(result.Coverage[AnalyticalFeature.SemanticViews], Is.EqualTo(AnalyticalCoverage.Available));
+        });
+    }
+
     private static DbConnection Connection(Func<string, DbDataReader> executeReader, Func<string, object>? executeScalar = null)
     {
         var connection = new Mock<DbConnection>();
