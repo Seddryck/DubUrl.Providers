@@ -12,9 +12,16 @@ namespace DubUrl.Provider.Odbc.Mapping;
 
 [WrapperMapper<OdbcConnectivity, PositionalParametrizer>("System.Data.Odbc")]
 [FileLoad(typeof(DatabricksFileLoader))]
+[DatabricksAnalyticalDiscovery]
 [SchemaDiscovery(typeof(DatabricksMetadataReader))]
 public sealed class DatabricksOdbcMapper : SparkOdbcMapper
 {
     public DatabricksOdbcMapper(DbConnectionStringBuilder builder, IDialect dialect, IParametrizer parametrizer,
         IEnumerable<Type> locatorOptions) : base(builder, dialect, parametrizer, locatorOptions) { }
+}
+
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+internal sealed class DatabricksAnalyticalDiscoveryAttribute : ProviderCapabilityAttribute
+{
+    public override object CreateCapability() => new AnalyticalDiscoveryCapability(new DatabricksAnalyticalReader());
 }
