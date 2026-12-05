@@ -18,6 +18,7 @@
     {"id": "column-facets", "label": "Column length, precision and scale", "group": "Schema objects", "inspect": ["DiscoveryFacets"], "generate": ["ColumnFacets"]},
     {"id": "nullability", "label": "Column nullability", "group": "Schema objects", "generate": ["Nullability"]},
     {"id": "table-replacement", "label": "Table replacement", "group": "Schema objects", "generate": ["ReplaceTable"]},
+    {"id": "range-partitions", "label": "Range partitioning", "group": "Schema objects"},
     {"id": "primary-keys", "label": "Primary keys", "group": "Schema objects", "inspect": ["DiscoveryPrimaryKey"], "generate": ["CompositePrimaryKey"]},
     {"id": "foreign-keys", "label": "Foreign keys", "group": "Schema objects", "inspect": ["DiscoveryForeignKey"], "generate": ["CompositeForeignKey"]},
     {"id": "unique", "label": "UNIQUE constraints", "group": "Schema objects", "inspect": ["DiscoveryUnique"], "generate": ["CompositeUnique"]},
@@ -88,6 +89,9 @@
     {"targets": ["Spark", "Databricks"], "features": ["indexes", "unique-index", "index-order"], "note": "The metadata reader reports secondary indexes as unsupported."}
   ],
   "focused": [
+    {"targets": ["PostgreSql"], "test": "PostgreSqlSchemaTests.PublicRangePlanRoutesBoundsAndPreservesSharedSequence", "features": ["range-partitions"], "operation": "generate", "expected": "limited", "note": "The version-qualified PostgreSQL 17 fixture verifies composite range routing, uniqueness, foreign keys, replacement, drop and shared sequence survival."},
+    {"targets": ["PostgreSql"], "test": "PostgreSqlSchemaTests.PublicRangePlanRoutesBoundsAndPreservesSharedSequence", "features": ["range-partitions"], "operation": "inspect", "expected": "unsupported", "note": "Native partition parents and children are diagnosed as unrepresentable."},
+    {"targets": ["PostgreSql-18"], "test": "PostgreSqlSchemaTests.PublicRangePlanRoutesBoundsAndPreservesSharedSequence", "features": ["range-partitions"], "operation": "generate", "expected": "unsupported", "note": "The first qualification only accepts PostgreSQL major version 17."},
     {"targets": ["Sqlite"], "test": "SchemaCoverageRenderTests.RendersExplicitNullDefault_Sqlite", "features": ["null-default"], "operation": "generate", "expected": "supported", "artifact": "schema-qa-rejections", "note": "Checks generated CREATE TABLE SQL."},
     {"targets": ["DuckDb"], "test": "SchemaCoverageRenderTests.RendersExplicitNullDefault_DuckDb", "features": ["null-default"], "operation": "generate", "expected": "supported", "artifact": "schema-qa-rejections", "note": "Checks generated CREATE TABLE SQL."},
     {"targets": ["PostgreSql"], "test": "SchemaCoverageRenderTests.RendersExplicitNullDefault_PostgreSql", "features": ["null-default"], "operation": "generate", "expected": "supported", "artifact": "schema-qa-rejections", "note": "Checks generated CREATE TABLE SQL."},

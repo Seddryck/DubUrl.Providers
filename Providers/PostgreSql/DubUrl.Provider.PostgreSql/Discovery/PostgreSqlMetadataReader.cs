@@ -10,11 +10,66 @@ using DubUrl.Schema.Constraints;
 namespace DubUrl.Provider.PostgreSql.Discovery;
 
 /// <summary>PostgreSQL catalog metadata. PostgreSQL-compatible protocols are not automatically opted in.</summary>
-public sealed class PostgreSqlMetadataReader : CatalogSchemaMetadataReader, IUniqueConstraintMetadataReader, IStructuredColumnMetadataReader
+public sealed class PostgreSqlMetadataReader : CatalogSchemaMetadataReader, IUniqueConstraintMetadataReader,
+    IStructuredColumnMetadataReader, IPartitionMetadataReader
 {
     private readonly ConditionalWeakTable<MetadataKey, UniqueConstraintMetadata> nullPolicies = new();
     private readonly ConditionalWeakTable<MetadataColumn, StructuredColumnMetadata> structuredTypes = new();
     private readonly ConditionalWeakTable<CatalogRow, StructuredColumnMetadata> composites = new();
+    private readonly ConditionalWeakTable<MetadataTable, object> partitionRelations = new();
+    private static readonly object PartitionRelation = new();
+
+    public Task<PartitionMetadata> ReadPartitionsAsync(DbConnection connection, DiscoveryOptions options,
+        SchemaMetadata metadata, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var tableCoverage = metadata.Coverage.GetValueOrDefault(SchemaFeature.Tables, MetadataCoverage.Unsupported);
+        if (tableCoverage is not (MetadataCoverage.Available or MetadataCoverage.Absent))
+            return Task.FromResult(new PartitionMetadata(tableCoverage));
+
+        // The catalog identifies native partition relations. Bounds and ownership
+        // are not reconstructed from PostgreSQL's rendered catalog expressions.
+        var coverage = PartitionScope(metadata, options).Any(table => partitionRelations.TryGetValue(table, out _))
+            ? MetadataCoverage.Unrepresentable : MetadataCoverage.Absent;
+        return Task.FromResult(new PartitionMetadata(coverage));
+    }
+
+    private static IEnumerable<MetadataTable> PartitionScope(SchemaMetadata metadata, DiscoveryOptions options)
+    {
+        var selected = metadata.Tables.Where(table => MatchesScope(table.Identity, options));
+        return options.IncludeReferencedTables ? IncludeReferences(selected, metadata.Tables) : selected;
+    }
+
+    private static bool MatchesScope(MetadataName name, DiscoveryOptions options)
+        => (options.Schemas.Count == 0 || options.Schemas.Contains(name.Schema, StringComparer.Ordinal))
+            && (options.Databases.Count == 0 || options.Databases.Contains(name.Database, StringComparer.Ordinal))
+            && (options.Catalogs.Count == 0 || options.Catalogs.Contains(name.Catalog, StringComparer.Ordinal))
+            && (options.Tables.Count == 0 || options.Tables.Any(filter => MatchesName(name, filter)));
+
+    private static bool MatchesName(MetadataName name, MetadataName filter)
+        => name.Name == filter.Name
+            && (filter.Schema is null || name.Schema == filter.Schema)
+            && (filter.Database is null || name.Database == filter.Database)
+            && (filter.Catalog is null || name.Catalog == filter.Catalog);
+
+    private static IEnumerable<MetadataTable> IncludeReferences(IEnumerable<MetadataTable> selected, IReadOnlyList<MetadataTable> tables)
+    {
+        var all = tables.ToDictionary(table => table.Identity);
+        var visited = new HashSet<MetadataName>();
+        var pending = new Queue<MetadataTable>(selected);
+        while (pending.TryDequeue(out var table))
+        {
+            if (!visited.Add(table.Identity))
+                continue;
+            yield return table;
+
+            foreach (var key in table.ForeignKeys)
+            {
+                if (all.TryGetValue(key.Target, out var target))
+                    pending.Enqueue(target);
+            }
+        }
+    }
 
     public async Task<StructuredSchemaMetadata> ReadWithStructuredTypesAsync(DbConnection connection,
         DiscoveryOptions options, CancellationToken cancellationToken)
@@ -51,6 +106,8 @@ public sealed class PostgreSqlMetadataReader : CatalogSchemaMetadataReader, IUni
                 checkRows = checkRows.Where(check => Identity(check) != identity || !rankChecks.Contains(check.Text("check_name"))).ToList();
         }
         var table = base.MapTable(row, columnRows, keyRows, indexRows, checkRows, options, diagnose);
+        if (row.Bool("partition_relation") == true)
+            partitionRelations.Add(table, PartitionRelation);
         if (table.UniqueConstraints.Count == 0)
             return table;
 
@@ -70,7 +127,8 @@ public sealed class PostgreSqlMetadataReader : CatalogSchemaMetadataReader, IUni
         """;
 
     protected override string TablesSql => $$"""
-        SELECT n.nspname AS schema_name, c.relname AS table_name, obj_description(c.oid) AS comment
+        SELECT n.nspname AS schema_name, c.relname AS table_name, obj_description(c.oid) AS comment,
+          (c.relkind = 'p' OR c.relispartition) AS partition_relation
         FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
         WHERE c.relkind IN ('r','p') AND n.nspname NOT IN ('pg_catalog','information_schema')
           AND n.nspname NOT LIKE 'pg_toast%' AND n.nspname NOT LIKE 'pg_temp_%'
