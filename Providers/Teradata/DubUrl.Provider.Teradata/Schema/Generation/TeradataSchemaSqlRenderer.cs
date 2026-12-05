@@ -35,12 +35,26 @@ internal sealed class TeradataSchemaSqlRenderer : StandardSchemaSqlRenderer, ICo
     }
 
     public override string RenderColumnType(IDialect dialect, string type, int? length, int precision, int scale, bool nativeType)
+        => ResolveColumnType(dialect, type, length, precision, scale, nativeType).SqlType;
+
+    public override ColumnTypeResolution ResolveColumnType(IDialect dialect, string type, int? length, int precision, int scale, bool nativeType)
     {
         if (type is "VARCHAR" or "CHAR")
         {
             if (length is null or -1)
                 throw new ArgumentException($"Teradata {type} requires an explicit bounded length; use an explicit CLOB native type for large non-key text.");
         }
-        return base.RenderColumnType(dialect, type, length, precision, scale, nativeType);
+
+        var sql = base.RenderColumnType(dialect, type, length, precision, scale, nativeType);
+        // The default server character set can make the same declaration character- or byte-based.
+        var bounded = (type.ToUpperInvariant(), length) switch
+        {
+            ("VARCHAR" or "CHAR" or "CHARACTER VARYING" or "CHARACTER", > 0 and <= 64_000) => true,
+            ("CLOB", > 0 and <= 2_097_088_000) => true,
+            _ => false,
+        };
+        return new(sql, bounded && precision == 0 && scale == 0
+            ? StringLengthEnforcement.Enforced(length!.Value, StringLengthUnit.Unknown)
+            : StringLengthEnforcement.Unknown);
     }
 }

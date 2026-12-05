@@ -15,6 +15,20 @@ internal sealed class DuckDbSchemaSqlRenderer : StandardSchemaSqlRenderer, ISequ
 {
     internal static DuckDbSchemaSqlRenderer Default { get; } = new();
 
+    public override ColumnTypeResolution ResolveColumnType(IDialect dialect, string type, int? length, int precision, int scale, bool nativeType)
+    {
+        var sql = base.RenderColumnType(dialect, type, length, precision, scale, nativeType);
+        var enforcement = (type.ToUpperInvariant(), length) switch
+        {
+            ("CHAR" or "BPCHAR" or "VARCHAR" or "STRING" or "TEXT", > 0) when precision == 0 && scale == 0
+                => StringLengthEnforcement.DeclaredButUnenforced(length.Value, StringLengthUnit.Unknown),
+            ("CHAR" or "BPCHAR" or "VARCHAR" or "STRING" or "TEXT", null or -1) when precision == 0 && scale == 0
+                => StringLengthEnforcement.Unbounded,
+            _ => StringLengthEnforcement.Unknown,
+        };
+        return new(sql, enforcement);
+    }
+
     internal const string UtcTimestamp = "timezone('UTC', CURRENT_TIMESTAMP)";
 
     public string? RenderTemporalColumnType(IDialect dialect, DbType type, int fractionalSecondsPrecision)

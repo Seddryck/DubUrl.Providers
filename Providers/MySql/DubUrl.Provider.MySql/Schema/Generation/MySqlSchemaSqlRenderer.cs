@@ -83,11 +83,26 @@ internal sealed class MySqlSchemaSqlRenderer : StandardSchemaSqlRenderer, IUniqu
     public override bool SupportsCommentRendering => true;
 
     public override string RenderColumnType(IDialect dialect, string type, int? length, int precision, int scale, bool nativeType)
+        => ResolveColumnType(dialect, type, length, precision, scale, nativeType).SqlType;
+
+    public override ColumnTypeResolution ResolveColumnType(IDialect dialect, string type, int? length, int precision, int scale, bool nativeType)
     {
         type = ResolveCharacterType(type, length, nativeType);
         if (type is "VARCHAR" or "CHAR") ValidateCharacterDimensions(type, length, precision, scale);
-        if (type.Contains("TEXT") || type.Contains("BLOB")) return RenderLargeObjectType(type, length);
-        return base.RenderColumnType(dialect, type, length, precision, scale, nativeType);
+        var sql = type.Contains("TEXT") || type.Contains("BLOB")
+            ? RenderLargeObjectType(type, length)
+            : base.RenderColumnType(dialect, type, length, precision, scale, nativeType);
+        var enforcement = type switch
+        {
+            "VARCHAR" when length <= 65_535 => StringLengthEnforcement.Enforced(length!.Value, StringLengthUnit.Characters),
+            "CHAR" when length <= 255 => StringLengthEnforcement.Enforced(length!.Value, StringLengthUnit.Characters),
+            "TINYTEXT" => StringLengthEnforcement.Enforced(255, StringLengthUnit.Bytes),
+            "TEXT" => StringLengthEnforcement.Enforced(65_535, StringLengthUnit.Bytes),
+            "MEDIUMTEXT" => StringLengthEnforcement.Enforced(16_777_215, StringLengthUnit.Bytes),
+            "LONGTEXT" => StringLengthEnforcement.Enforced(4_294_967_295, StringLengthUnit.Bytes),
+            _ => StringLengthEnforcement.Unknown,
+        };
+        return new(sql, enforcement);
     }
 
     private static string ResolveCharacterType(string type, int? length, bool nativeType)
