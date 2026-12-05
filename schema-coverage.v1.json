@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "providerCommit": "a63e2a0414aeb6274a32ab558714c10d301487c8",
-  "runUrl": "https://github.com/Seddryck/DubUrl.Providers/actions/runs/47438180449/attempts/1",
-  "dubUrlVersion": "0.80.0",
-  "dubUrlSchemaVersion": "0.113.0",
+  "providerCommit": "23dd499eee0724950858237fa78179c2be74c082",
+  "runUrl": "https://github.com/Seddryck/DubUrl.Providers/actions/runs/47511875807/attempts/1",
+  "dubUrlVersion": "0.84.0",
+  "dubUrlSchemaVersion": "0.114.0",
   "features": [
     {
       "id": "tables",
