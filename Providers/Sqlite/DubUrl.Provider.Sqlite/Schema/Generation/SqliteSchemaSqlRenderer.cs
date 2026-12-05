@@ -11,6 +11,20 @@ internal sealed class SqliteSchemaSqlRenderer : StandardSchemaSqlRenderer, IUniq
 {
     internal static SqliteSchemaSqlRenderer Default { get; } = new();
 
+    public override ColumnTypeResolution ResolveColumnType(IDialect dialect, string type, int? length, int precision, int scale, bool nativeType)
+    {
+        var sql = base.RenderColumnType(dialect, type, length, precision, scale, nativeType);
+        var enforcement = (type.ToUpperInvariant(), length) switch
+        {
+            ("CHAR" or "CHARACTER" or "VARCHAR" or "TEXT" or "CLOB", > 0) when precision == 0 && scale == 0
+                => StringLengthEnforcement.DeclaredButUnenforced(length.Value, StringLengthUnit.Unknown),
+            ("CHAR" or "CHARACTER" or "VARCHAR" or "TEXT" or "CLOB", null or -1) when precision == 0 && scale == 0
+                => StringLengthEnforcement.Unbounded,
+            _ => StringLengthEnforcement.Unknown,
+        };
+        return new(sql, enforcement);
+    }
+
     public string? RenderStructuredType(IDialect dialect, StructuredColumnTypeContext context)
         => dialect is SqliteDialect sqlite && !context.IsKey && context.Column.Generation is null
             && context.Column.DefaultValue is null or DBNull && context.Type.Shape is JsonType

@@ -36,9 +36,13 @@ internal class PgsqlSchemaSqlRenderer : PostgreSqlSchemaSqlRenderer, IUniqueCons
     internal new static PgsqlSchemaSqlRenderer Default { get; } = new();
 
     public override string RenderColumnType(IDialect dialect, string type, int? length, int precision, int scale, bool nativeType)
+        => ResolveColumnType(dialect, type, length, precision, scale, nativeType).SqlType;
+
+    public override ColumnTypeResolution ResolveColumnType(IDialect dialect, string type, int? length, int precision, int scale, bool nativeType)
     {
-        if (!nativeType || dialect is not PgsqlDialect)
-            return base.RenderColumnType(dialect, type, length, precision, scale, nativeType);
+        const int maximumLength = 10_485_760;
+        if (dialect is not PgsqlDialect)
+            return new(base.RenderColumnType(dialect, type, length, precision, scale, nativeType), StringLengthEnforcement.Unknown);
 
         var characterType = type.ToUpperInvariant() switch
         {
@@ -46,16 +50,28 @@ internal class PgsqlSchemaSqlRenderer : PostgreSqlSchemaSqlRenderer, IUniqueCons
             "VARCHAR" or "CHARACTER VARYING" => "VARCHAR",
             _ => null
         };
-        if (characterType is null)
-            return base.RenderColumnType(dialect, type, length, precision, scale, nativeType);
+        if (nativeType && characterType is not null)
+        {
+            if (precision != 0 || scale != 0 || length is 0 or < -1 or > maximumLength
+                || (length == -1 && characterType == "CHAR"))
+                throw new ArgumentException($"Invalid dimensions for PostgreSQL native {characterType}.");
+            type = characterType;
+        }
 
-        const int maximumLength = 10_485_760;
-        if (precision != 0 || scale != 0 || length is 0 or < -1 or > maximumLength
-            || (length == -1 && characterType == "CHAR"))
-            throw new ArgumentException($"Invalid dimensions for PostgreSQL native {characterType}.");
+        var sql = nativeType && characterType is not null && length is > 0
+            ? $"{type}({length.Value.ToString(CultureInfo.InvariantCulture)})"
+            : base.RenderColumnType(dialect, type, length, precision, scale, nativeType);
+        if (precision != 0 || scale != 0)
+            return new(sql, StringLengthEnforcement.Unknown);
 
-        // PostgreSQL interprets bare CHAR as CHAR(1) and bare VARCHAR as unbounded.
-        return length is > 0 ? $"{characterType}({length.Value.ToString(CultureInfo.InvariantCulture)})" : characterType;
+        var enforcement = (characterType ?? type.ToUpperInvariant(), length) switch
+        {
+            ("CHAR" or "VARCHAR", > 0 and <= maximumLength) => StringLengthEnforcement.Enforced(length.Value, StringLengthUnit.Characters),
+            ("CHAR", null) => StringLengthEnforcement.Enforced(1, StringLengthUnit.Characters),
+            ("VARCHAR" or "TEXT", null or -1) => StringLengthEnforcement.Unbounded,
+            _ => StringLengthEnforcement.Unknown,
+        };
+        return new(sql, enforcement);
     }
 
     public virtual string? RenderStructuredType(IDialect dialect, StructuredColumnTypeContext context)

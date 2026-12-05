@@ -139,16 +139,31 @@ internal sealed class TSqlSchemaSqlRenderer : StandardSchemaSqlRenderer, IUnique
     public override bool SupportsCommentRendering => true;
 
     public override string RenderColumnType(IDialect dialect, string type, int? length, int precision, int scale, bool nativeType)
+        => ResolveColumnType(dialect, type, length, precision, scale, nativeType).SqlType;
+
+    public override ColumnTypeResolution ResolveColumnType(IDialect dialect, string type, int? length, int precision, int scale, bool nativeType)
     {
-        if (type is "NVARCHAR" or "VARCHAR" or "NCHAR" or "CHAR")
+        var unit = type switch
+        {
+            "NVARCHAR" or "NCHAR" => StringLengthUnit.Utf16CodeUnits,
+            "VARCHAR" or "CHAR" => StringLengthUnit.Bytes,
+            _ => StringLengthUnit.Unknown,
+        };
+        if (unit != StringLengthUnit.Unknown)
         {
             if (length is null)
                 throw new ArgumentException($"SQL Server {type} requires an explicit length; use VarLengthColumn.Unbounded for VARCHAR(MAX)/NVARCHAR(MAX).");
             if (length == -1)
-                return type is "VARCHAR" or "NVARCHAR" ? $"{type}(MAX)"
+                return type is "VARCHAR" or "NVARCHAR" ? new($"{type}(MAX)", StringLengthEnforcement.Unbounded)
                     : throw new NotSupportedException($"SQL Server {type} cannot be unbounded.");
         }
-        return base.RenderColumnType(dialect, type, length, precision, scale, nativeType);
+
+        var sql = base.RenderColumnType(dialect, type, length, precision, scale, nativeType);
+        var maximumLength = unit == StringLengthUnit.Utf16CodeUnits ? 4000 : 8000;
+        var enforcement = unit != StringLengthUnit.Unknown && length is > 0 && length <= maximumLength && precision == 0 && scale == 0
+            ? StringLengthEnforcement.Enforced(length.Value, unit)
+            : StringLengthEnforcement.Unknown;
+        return new(sql, enforcement);
     }
 
     public override void ValidateKeyColumn(IDialect dialect, string type, string table, string column)
