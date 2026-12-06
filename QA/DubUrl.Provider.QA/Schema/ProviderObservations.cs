@@ -94,14 +94,15 @@ public static class QaSql
     public static string Text(object? value) => Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "";
     public static string Literal(string value) => "'" + value.Replace("'", "''") + "'";
 
-    public static PublicDatabase Public(string scheme, DbConnection connection)
+    public static PublicDatabase Public(string scheme, DbConnection connection, Func<string, ConnectionUrl>? createUrl = null)
     {
         using (connection)
         {
             // ConnectionUri.ToString() redacts by default. The unredacted value is
             // used only in memory to open the disposable database, never logged.
             var uri = new ConnectionStringConverter().Convert(scheme, connection.ConnectionString);
-            return new(new ConnectionUrl(uri.ToString(redactPassword: false)), () => { });
+            var url = uri.ToString(redactPassword: false);
+            return new(createUrl?.Invoke(url) ?? new ConnectionUrl(url), () => { });
         }
     }
 

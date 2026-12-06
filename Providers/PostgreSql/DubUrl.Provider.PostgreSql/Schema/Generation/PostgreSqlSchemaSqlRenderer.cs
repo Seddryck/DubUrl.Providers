@@ -31,9 +31,19 @@ internal class PostgreSqlSchemaSqlRenderer : StandardSchemaSqlRenderer
         => $"{expression} ~ {pattern}";
 }
 
-internal class PgsqlSchemaSqlRenderer : PostgreSqlSchemaSqlRenderer, IUniqueConstraintSqlRenderer, IColumnDefaultSqlRenderer, IStructuredColumnSqlRenderer
+internal class PgsqlSchemaSqlRenderer : PostgreSqlSchemaSqlRenderer, IUniqueConstraintSqlRenderer, IColumnDefaultSqlRenderer,
+    IStructuredColumnSqlRenderer, IPartitionSqlRenderer
 {
     internal new static PgsqlSchemaSqlRenderer Default { get; } = new();
+
+    public PartitionCommandPlan PlanPartitions(IDialect dialect, PartitionPlanningContext context)
+    {
+        if (dialect is not PgsqlDialect { ServerVersion.Major: 17 })
+            return PartitionCommandPlan.Unsupported("Range partition planning requires a dialect qualified for PostgreSQL 17.");
+        if (context.Layout.Strategy != PartitionStrategy.Range)
+            return PartitionCommandPlan.Unsupported("PostgreSQL 17 is qualified for the range partition strategy only.");
+        return PostgreSqlRangePartitions.Plan(context);
+    }
 
     public override string RenderColumnType(IDialect dialect, string type, int? length, int precision, int scale, bool nativeType)
         => ResolveColumnType(dialect, type, length, precision, scale, nativeType).SqlType;

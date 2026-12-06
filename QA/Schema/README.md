@@ -100,6 +100,14 @@ Where discovery is absent, every discovery scenario verifies the real provider h
 
 Shared_DiscoveryUnique verifies named single and composite UNIQUE constraints for all seven providers, including column order, complete strict inspection and no duplicated backing indexes.
 
+## PostgreSQL 17 range partitioning
+
+Qualify `PgsqlDialect` with `WithServerVersion` using the target server version. The first qualification accepts major version 17 and the range strategy. Use explicitly schema-qualified parent and child names and ordinary signed integer or DATE columns as keys. Bounds are lower-inclusive and upper-exclusive. Composite keys use lexicographic bounds, and a single default partition can catch values outside the declared ranges.
+
+Every primary key, UNIQUE constraint, and unique index must include all partition columns. Foreign keys that touch a partitioned table require a primary key or UNIQUE constraint on the target. Standalone unique indexes are scheduled after foreign keys. Replacement and drop use an acyclic table dependency graph. Each attached partition is created in its own command. Dropping the parent removes its attached partitions without a separate name-based drop or a CASCADE clause. A `sequence` support object can be external or shared when a typed table default references it.
+
+Pass the qualified dialect to `SchemaScriptRenderer.Plan` or `PlanDrop` and execute the result through `SchemaScriptDeployer`. The PostgreSQL 17 shared fixture also exercises `ConnectionUrl.DeploySchema` and `DropSchema` with a qualified connection. PostgreSQL discovery recognizes partition relations and reports `PartitionCoverage.Unrepresentable` with `SDI025`. Full catalog reconstruction of bounds and ownership remains outside this qualification.
+
 ## Explicit UNIQUE null policies
 
 | Provider | Nullable tuples |

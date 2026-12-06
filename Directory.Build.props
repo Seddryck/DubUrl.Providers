@@ -25,7 +25,7 @@
 		<!-- Local project versions must satisfy the extracted Schema dependency baseline. -->
         <Version Condition="'$(Version)' == ''">0.60.0</Version>
         <DubUrlVersion Condition="'$(DubUrlVersion)' == ''">0.85.0</DubUrlVersion>
-        <SchemaPackageVersion Condition="'$(SchemaPackageVersion)' == ''">0.114.0</SchemaPackageVersion>
+        <SchemaPackageVersion Condition="'$(SchemaPackageVersion)' == ''">0.115.0</SchemaPackageVersion>
         <!-- The connector must use matching SqlClient and Azure extension versions. -->
         <SqlClientVersion>7.1.2</SqlClientVersion>
 		<Authors>Cédric L. Charlier</Authors>
