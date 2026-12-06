@@ -20,6 +20,41 @@ public abstract class SchemaContract
     protected virtual string DropTableSql(string name)
         => $"drop table {(Capabilities.HasFlag(SchemaCapabilities.DropTableIfExists) ? "if exists " : "")}{QuoteIdentifier(name)}";
 
+    protected void VerifyStringLengthBoundary(DbType logicalType, StringLengthEnforcement expected,
+        string atLimit, string overLimit)
+    {
+        const int length = 2;
+        var dialect = CreateDialect();
+        var type = dialect.DbTypeMapper.ToDictionary()[logicalType.ToString()].ToString()!;
+        var resolved = dialect.SchemaSqlRenderer.ResolveColumnType(dialect, type, length, 0, 0, false);
+        Assert.That(resolved.StringLength, Is.EqualTo(expected));
+
+        var tableName = $"DubUrlLength_{Guid.NewGuid():N}"[..32];
+        var table = QuoteIdentifier(tableName);
+        var column = QuoteIdentifier("value");
+        string Insert(string value) => $"INSERT INTO {table} ({column}) VALUES ({dialect.Renderer.Render(value, "value")})";
+
+        using var connection = CreateConnection();
+        connection.Open();
+        QaSql.Execute(connection, PrepareCommandText($"CREATE TABLE {table} ({column} {resolved.SqlType})"));
+        try
+        {
+            QaSql.Execute(connection, Insert(atLimit));
+            if (expected.Kind == StringLengthEnforcementKind.Enforced)
+                Assert.That(() => QaSql.Execute(connection, Insert(overLimit)), Throws.InstanceOf<DbException>());
+            else
+                QaSql.Execute(connection, Insert(overLimit));
+
+            var stored = QaSql.Rows(connection, $"SELECT {column} FROM {table}").Select(row => row[0]);
+            var expectedRows = expected.Kind == StringLengthEnforcementKind.Enforced ? new[] { atLimit } : new[] { atLimit, overLimit };
+            Assert.That(stored, Is.EquivalentTo(expectedRows));
+        }
+        finally
+        {
+            QaSql.Execute(connection, DropTableSql(tableName));
+        }
+    }
+
     [Test]
     [Category("SchemaBaseline")]
     public void DeclaresCreateTableCapability()

@@ -21,6 +21,10 @@ public sealed partial class MySqlBaselineTests : ProviderContract
         return builder.Build().Get<MySqlDialect>();
     }
 
+    [Test]
+    public void EffectiveStringLengthBoundary()
+        => VerifyStringLengthBoundary(System.Data.DbType.String, StringLengthEnforcement.Enforced(2, StringLengthUnit.Characters), "é中", "é中x");
+
     protected override SchemaCapabilities Capabilities
         => SchemaCapabilities.CreateTable | SchemaCapabilities.DropTableIfExists;
     protected override string QuoteIdentifier(string identifier) => $"`{identifier}`";

@@ -21,6 +21,10 @@ public sealed partial class SqlServerBaselineTests : ProviderContract
         return builder.Build().Get<TSqlDialect>();
     }
 
+    [Test]
+    public void EffectiveStringLengthBoundary()
+        => VerifyStringLengthBoundary(System.Data.DbType.String, StringLengthEnforcement.Enforced(2, StringLengthUnit.Utf16CodeUnits), "ab", "abc");
+
     protected override SchemaCapabilities Capabilities
         => SchemaCapabilities.CreateTable | SchemaCapabilities.DropTableIfExists;
     protected override string QuoteIdentifier(string identifier) => $"[{identifier}]";

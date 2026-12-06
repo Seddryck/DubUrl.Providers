@@ -32,6 +32,10 @@ public sealed partial class PostgreSqlSchemaTests : ProviderContract
         return builder.Build().Get<PgsqlDialect>().WithServerVersion(serverVersion);
     }
 
+    [Test]
+    public void EffectiveStringLengthBoundary()
+        => VerifyStringLengthBoundary(System.Data.DbType.AnsiString, StringLengthEnforcement.Enforced(2, StringLengthUnit.Characters), "é𐐷", "é𐐷x");
+
     protected override SchemaCapabilities Capabilities
         => SchemaCapabilities.CreateTable | SchemaCapabilities.DropTableIfExists;
 }

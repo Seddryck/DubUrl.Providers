@@ -7,7 +7,7 @@ using NUnit.Framework;
 using ForeignKeyConstraint = DubUrl.Schema.Constraints.ForeignKeyConstraint;
 using SchemaModel = DubUrl.Schema.Schema;
 
-namespace DubUrl.Providers.Testing.Schema;
+namespace DubUrl.Provider.PostgreSql.Tests.Schema;
 
 public sealed class PostgreSqlRangePartitionTests
 {

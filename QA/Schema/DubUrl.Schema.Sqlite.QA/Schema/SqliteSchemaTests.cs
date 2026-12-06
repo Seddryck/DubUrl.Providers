@@ -24,6 +24,10 @@ public sealed partial class SqliteSchemaTests : ProviderContract
         return builder.Build().Get<SqliteDialect>();
     }
 
+    [Test]
+    public void EffectiveStringLengthBoundary()
+        => VerifyStringLengthBoundary(System.Data.DbType.String, StringLengthEnforcement.DeclaredButUnenforced(2, StringLengthUnit.Unknown), "ab", "abc");
+
     protected override SchemaCapabilities Capabilities
         => SchemaCapabilities.CreateTable | SchemaCapabilities.DropTableIfExists;
 }
