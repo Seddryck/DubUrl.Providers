@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "providerCommit": "eea06dfc0cd2e985700735dfafd9ef96bf4a21ba",
-  "runUrl": "https://github.com/Seddryck/DubUrl.Providers/actions/runs/47580442905/attempts/1",
+  "providerCommit": "52fb2274b3a404ebcd0c5907f0f03c3de0965cd5",
+  "runUrl": "https://github.com/Seddryck/DubUrl.Providers/actions/runs/47640019116/attempts/1",
   "dubUrlVersion": "0.85.0",
-  "dubUrlSchemaVersion": "0.114.0",
+  "dubUrlSchemaVersion": "0.115.0",
   "features": [
     {
       "id": "tables",
@@ -23,6 +23,11 @@
     {
       "id": "table-replacement",
       "label": "Table replacement",
+      "group": "Schema objects"
+    },
+    {
+      "id": "range-partitions",
+      "label": "Range partitioning",
       "group": "Schema objects"
     },
     {
@@ -295,6 +300,34 @@
                     "outcomes": [
                       "Passed"
                     ]
+                  }
+                ]
+              }
+            },
+            "range-partitions": {
+              "inspect": {
+                "status": "unsupported",
+                "evidence": [
+                  {
+                    "test": "PostgreSqlSchemaTests.PublicRangePlanRoutesBoundsAndPreservesSharedSequence",
+                    "status": "unsupported",
+                    "outcomes": [
+                      "Passed"
+                    ],
+                    "note": "Native partition parents and children are diagnosed as unrepresentable."
+                  }
+                ]
+              },
+              "generate": {
+                "status": "limited",
+                "evidence": [
+                  {
+                    "test": "PostgreSqlSchemaTests.PublicRangePlanRoutesBoundsAndPreservesSharedSequence",
+                    "status": "limited",
+                    "outcomes": [
+                      "Passed"
+                    ],
+                    "note": "The version-qualified PostgreSQL 17 fixture verifies composite range routing, uniqueness, foreign keys, replacement, drop and shared sequence survival."
                   }
                 ]
               }
@@ -1254,6 +1287,25 @@
                     "outcomes": [
                       "Passed"
                     ]
+                  }
+                ]
+              }
+            },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unsupported",
+                "evidence": [
+                  {
+                    "test": "PostgreSqlSchemaTests.PublicRangePlanRoutesBoundsAndPreservesSharedSequence",
+                    "status": "unsupported",
+                    "outcomes": [
+                      "Passed"
+                    ],
+                    "note": "The first qualification only accepts PostgreSQL major version 17."
                   }
                 ]
               }
@@ -2220,6 +2272,16 @@
                 ]
               }
             },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
             "primary-keys": {
               "inspect": {
                 "status": "supported",
@@ -3166,6 +3228,16 @@
                     ]
                   }
                 ]
+              }
+            },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
               }
             },
             "primary-keys": {
@@ -4136,6 +4208,16 @@
                 ]
               }
             },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
             "primary-keys": {
               "inspect": {
                 "status": "supported",
@@ -5039,6 +5121,16 @@
                 "evidence": []
               }
             },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
             "primary-keys": {
               "inspect": {
                 "status": "unverified",
@@ -5489,6 +5581,16 @@
                     ]
                   }
                 ]
+              }
+            },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
               }
             },
             "primary-keys": {
@@ -6388,6 +6490,16 @@
                     ]
                   }
                 ]
+              }
+            },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
               }
             },
             "primary-keys": {
@@ -7312,6 +7424,16 @@
                 "evidence": []
               }
             },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
             "primary-keys": {
               "inspect": {
                 "status": "unverified",
@@ -7761,6 +7883,16 @@
                     ]
                   }
                 ]
+              }
+            },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
               }
             },
             "primary-keys": {
@@ -8697,6 +8829,16 @@
                 ]
               }
             },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
             "primary-keys": {
               "inspect": {
                 "status": "unsupported",
@@ -9572,6 +9714,16 @@
               }
             },
             "table-replacement": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "range-partitions": {
               "inspect": {
                 "status": "unverified",
                 "evidence": []
@@ -10472,6 +10624,16 @@
                 "evidence": []
               }
             },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
             "primary-keys": {
               "inspect": {
                 "status": "unverified",
@@ -10866,6 +11028,16 @@
               }
             },
             "table-replacement": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "range-partitions": {
               "inspect": {
                 "status": "unverified",
                 "evidence": []
@@ -11278,6 +11450,16 @@
                 "evidence": []
               }
             },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
             "primary-keys": {
               "inspect": {
                 "status": "unverified",
@@ -11672,6 +11854,16 @@
               }
             },
             "table-replacement": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "range-partitions": {
               "inspect": {
                 "status": "unverified",
                 "evidence": []
@@ -12084,6 +12276,16 @@
                 "evidence": []
               }
             },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
             "primary-keys": {
               "inspect": {
                 "status": "unverified",
@@ -12478,6 +12680,16 @@
               }
             },
             "table-replacement": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "range-partitions": {
               "inspect": {
                 "status": "unverified",
                 "evidence": []
@@ -12936,6 +13148,16 @@
                     ]
                   }
                 ]
+              }
+            },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
               }
             },
             "primary-keys": {
@@ -13853,6 +14075,16 @@
                     ]
                   }
                 ]
+              }
+            },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
               }
             },
             "primary-keys": {
@@ -14833,6 +15065,16 @@
                 "evidence": []
               }
             },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
             "primary-keys": {
               "inspect": {
                 "status": "unverified",
@@ -15227,6 +15469,16 @@
               }
             },
             "table-replacement": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "range-partitions": {
               "inspect": {
                 "status": "unverified",
                 "evidence": []
@@ -15639,6 +15891,16 @@
                 "evidence": []
               }
             },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
             "primary-keys": {
               "inspect": {
                 "status": "unverified",
@@ -16033,6 +16295,16 @@
               }
             },
             "table-replacement": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "range-partitions": {
               "inspect": {
                 "status": "unverified",
                 "evidence": []
@@ -16445,6 +16717,16 @@
                 "evidence": []
               }
             },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
             "primary-keys": {
               "inspect": {
                 "status": "unverified",
@@ -16839,6 +17121,16 @@
               }
             },
             "table-replacement": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "range-partitions": {
               "inspect": {
                 "status": "unverified",
                 "evidence": []
@@ -17251,6 +17543,16 @@
                 "evidence": []
               }
             },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
             "primary-keys": {
               "inspect": {
                 "status": "unverified",
@@ -17645,6 +17947,16 @@
               }
             },
             "table-replacement": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "range-partitions": {
               "inspect": {
                 "status": "unverified",
                 "evidence": []
@@ -18057,6 +18369,16 @@
                 "evidence": []
               }
             },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
             "primary-keys": {
               "inspect": {
                 "status": "unverified",
@@ -18451,6 +18773,16 @@
               }
             },
             "table-replacement": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "range-partitions": {
               "inspect": {
                 "status": "unverified",
                 "evidence": []
