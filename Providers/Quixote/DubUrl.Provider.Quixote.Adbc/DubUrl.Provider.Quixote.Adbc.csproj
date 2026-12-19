@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Quixote ADBC provider factory with installed native-driver discovery.</Description>
+    <PackageTags>connection-string;database;quixote;adbc;arrow</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="DubUrl.Adbc" Version="$(DubUrlVersion)" />
+    <ProjectReference Include="..\DubUrl.Provider.Quixote\DubUrl.Provider.Quixote.csproj" />
+  </ItemGroup>
+  <Import Project="..\..\Provider.Build.props" />
+</Project>
