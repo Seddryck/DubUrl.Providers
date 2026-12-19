@@ -38,7 +38,6 @@ jobs:
       - name: Prepare Schema QA packages
         shell: pwsh
         run: ./build/Initialize-SchemaQa.ps1
-      - uses: ./.github/actions/build-duburl-analyzer
       - name: Run provider unit tests
         run: dotnet test QA/DubUrl.Providers.Testing -c Release --nologo
       - name: Verify the generated connection URL catalog
@@ -89,7 +88,6 @@ jobs:
       - name: Test connector archive inventory validation
         shell: pwsh
         run: ./build/Test-ConnectorArchiveSetValidation.ps1
-      - uses: ./.github/actions/build-duburl-analyzer
       - name: Build and validate the connector archives and catalog
         shell: pwsh
         run: |
