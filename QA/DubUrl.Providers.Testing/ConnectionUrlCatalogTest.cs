@@ -33,6 +33,21 @@ public sealed class ConnectionUrlCatalogTest
     [OneTimeTearDown]
     public void DisposeCatalog() => catalog?.Dispose();
 
+    [Test]
+    public void QuixoteUsesEmbeddedAdbcRoute()
+    {
+        var route = Route("quixote-adbc");
+        var scheme = route.GetProperty("scheme").GetString();
+        var settings = new DbConnectionStringBuilder
+        {
+            ConnectionString = new ConnectionUrl($"{scheme}://", registry).Parse()
+        };
+        Assert.That(settings["uri"], Is.EqualTo("quixote://"));
+        Assert.That(route.GetProperty("locations").EnumerateArray().Select(location => location.GetString()),
+            Is.EqualTo(new[] { "memory" }));
+        Assert.That(route.GetProperty("capabilities").GetProperty("schemaDiscovery").GetBoolean(), Is.True);
+    }
+
     [TestCase("default", "HTTPS", true, 8080, "")]
     [TestCase("verified", "HTTPS", true, 8443, ":8443")]
     [TestCase("http", "HTTP", false, 8080, "")]

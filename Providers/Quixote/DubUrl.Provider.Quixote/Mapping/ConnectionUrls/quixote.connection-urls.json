@@ -1,0 +1,14 @@
+{
+  "routes": [
+    {
+      "id": "quixote-adbc",
+      "api": "ADBC",
+      "driver": "Quixote ADBC",
+      "scheme": "adbc+quixote",
+      "locations": ["memory"],
+      "auth": ["none"],
+      "note": "Requires a discoverable native Quixote ADBC driver. Embedded in-memory execution.",
+      "providerInvariant": "DubUrl.Provider.Quixote.Adbc"
+    }
+  ]
+}

@@ -513,7 +513,12 @@
       ]
     },
     {
-      "id": "trino",
+      "id": "quixote",
+      "label": "Quixote",
+      "routes": ["quixote-adbc"]
+     },
+     {
+       "id": "trino",
       "label": "Trino",
       "routes": [
         "nreco",
