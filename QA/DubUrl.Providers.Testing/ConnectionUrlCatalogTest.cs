@@ -45,6 +45,7 @@ public sealed class ConnectionUrlCatalogTest
         Assert.That(settings["uri"], Is.EqualTo("quixote://"));
         Assert.That(route.GetProperty("locations").EnumerateArray().Select(location => location.GetString()),
             Is.EqualTo(new[] { "memory" }));
+        Assert.That(route.GetProperty("capabilities").GetProperty("schemaDiscovery").GetBoolean(), Is.True);
     }
 
     [TestCase("default", "HTTPS", true, 8080, "")]

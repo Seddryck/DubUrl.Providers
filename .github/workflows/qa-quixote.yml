@@ -1,0 +1,62 @@
+name: Quixote provider QA
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: qa-quixote-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  provider-qa:
+    name: Quixote 0.5.1 QA (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-15]
+    env:
+      DUBURL_QUIXOTE_QA: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.416
+            9.0.308
+            10.0.401
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install pinned Quixote driver
+        shell: pwsh
+        run: |
+          python -m pip install --only-binary=:all: quixote-engine==0.5.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $driverDirectory = Join-Path $env:RUNNER_TEMP quixote-drivers
+          python -m quixote.adbc install --dir "$driverDirectory"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "ADBC_DRIVER_PATH=$driverDirectory" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $nativeLibrary = python -c "from quixote.adbc import driver_path; print(driver_path())"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "DUBURL_QUIXOTE_NATIVE_LIBRARY=$nativeLibrary" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Run native query and metadata QA
+        shell: pwsh
+        run: dotnet test Providers/Quixote/DubUrl.Provider.Quixote.QA -c Release --logger trx --results-directory .test-results/quixote
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-quixote-${{ matrix.os }}-results
+          path: .test-results/quixote
+          if-no-files-found: error

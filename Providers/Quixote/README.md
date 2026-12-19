@@ -68,3 +68,39 @@ The dialect uses double-quoted SQL identifiers, positional `?` parameters,
 `LIMIT`/`OFFSET`, PostgreSQL-style common scalar types and ANSI functions.
 Quixote 0.5.1 does not implement the PostgreSQL UUID type or every PostgreSQL
 function. The driver uses autocommit.
+
+## Query and discovery capabilities
+
+The QA suite pins version 0.5.1 and runs on Windows x64, Linux x64 and macOS
+arm64 in CI. To run it locally, register the driver using the installer
+above (or set `ADBC_DRIVER_PATH`) and set `DUBURL_QUIXOTE_QA=1`.
+
+```sh
+dotnet test Providers/Quixote/DubUrl.Provider.Quixote.QA
+```
+
+| Operation | Status in 0.5.1 |
+| --- | --- |
+| Scalar, ADO.NET, Arrow-native stream and query representations | Tested |
+| BIGINT, decimal, floating-point, timestamp with time zone, binary, text, nulls | Tested |
+| Parquet list, struct, ordered map entries, null/empty nested values | Tested |
+| Positional parameters, quoted identifiers, LIMIT/OFFSET | Tested |
+| Empty result schema, multiple Arrow batches, canceled reads, early disposal | Tested |
+| CREATE TABLE, INSERT, CREATE VIEW, querying views | Tested |
+| COPY to Parquet, read_parquet | Tested |
+| GetObjects, GetTableSchema, GetInfo, GetTableTypes | Tested |
+| Catalog, schema, table and column inventory | Tested |
+| Portable discovery of scalar column types and decimal precision/scale | Tested |
+| View definitions | Unavailable from ADBC metadata; inventory retained with a diagnostic |
+| Primary/foreign keys, unique constraints, indexes, defaults, generation, checks, comments, annotations | Unsupported by the provider's metadata reader |
+| Transactions | Unsupported by the native driver; raises an ADBC exception |
+| Explicit read-only connections, bulk ingestion | Unverified |
+| UUID type, generate_series and sin | Unsupported in the tested native version |
+| Standalone SQL list literals | Unsupported in the tested native version |
+
+Use the registered `SchemaDiscoveryCapability` with an open connection to
+inspect an existing in-memory database. Its table identity includes the ADBC
+catalog (`quixote`) and schema (for example `main`). Unsupported features
+and native types that cannot be represented in the portable schema model
+produce explicit discovery diagnostics. Native Arrow queries retain the
+original nested types.

@@ -15,6 +15,11 @@ namespace DubUrl.Provider.Quixote.Sql;
 [ParentLanguage<SqlLanguage>]
 public class QuixoteDialect : BaseDialect
 {
+    public override DialectCapabilities Capabilities { get; } = new()
+    {
+        SupportsViews = true
+    };
+
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",

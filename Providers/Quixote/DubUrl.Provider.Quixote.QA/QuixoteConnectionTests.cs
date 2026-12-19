@@ -1,9 +1,12 @@
 using System.Data.Common;
 using DubUrl.Adbc;
+using DubUrl.Mapping;
+using DubUrl.Provider.Quixote.Adbc;
 using NUnit.Framework;
 
 namespace DubUrl.Provider.Quixote.QA;
 
+[NonParallelizable]
 public class QuixoteConnectionTests
 {
     internal const string Url = "adbc+quixote://";
@@ -51,5 +54,52 @@ public class QuixoteConnectionTests
         Assert.That(reader.Read(), Is.True);
         Assert.That(reader.GetName(0), Is.EqualTo("a\"b"));
         Assert.That(reader.GetInt64(0), Is.EqualTo(42L));
+    }
+
+    [Test]
+    public void ExplicitNativeFactoryOverride()
+    {
+        var library = Environment.GetEnvironmentVariable("DUBURL_QUIXOTE_NATIVE_LIBRARY");
+        if (string.IsNullOrEmpty(library))
+            Assert.Ignore("Set DUBURL_QUIXOTE_NATIVE_LIBRARY to test explicit driver registration.");
+        const string invariant = "DubUrl.Provider.Quixote.Adbc";
+        DbProviderFactories.TryGetFactory(invariant, out var previous);
+        try
+        {
+            var factory = AdbcProviderFactory.FromNative(library!, "AdbcDriverInit");
+            DbProviderFactories.RegisterFactory(invariant, factory);
+            var registry = new ProviderCatalogBuilder().AddApplicationProviders().Build();
+            Assert.That(registry.GetProviderFactory(["adbc", "quixote"]), Is.SameAs(factory));
+            using var connection = new ConnectionUrl(Url, registry).Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT 42::BIGINT";
+            Assert.That(command.ExecuteScalar(), Is.EqualTo(42L));
+            using var session = new AdbcConnectionUrl(Url, registry).Open();
+        }
+        finally
+        {
+            DbProviderFactories.RegisterFactory(invariant, previous ?? QuixoteAdbcFactory.Instance);
+        }
+    }
+
+    [Test]
+    public void InvalidManifestFailsOnOpenWithActionableDiagnostic()
+    {
+        var previous = Environment.GetEnvironmentVariable("ADBC_DRIVER_PATH");
+        var directory = Directory.CreateTempSubdirectory("quixote-invalid-driver-");
+        try
+        {
+            File.WriteAllText(Path.Combine(directory.FullName, "quixote.toml"), "[Driver]\nshared = \"missing-native-driver\"\nentrypoint = \"AdbcDriverInit\"");
+            Environment.SetEnvironmentVariable("ADBC_DRIVER_PATH", directory.FullName);
+            using var connection = QuixoteAdbcFactory.Instance.CreateConnection();
+            connection.ConnectionString = "uri=quixote://";
+            Assert.That(() => connection.Open(), Throws.TypeOf<InvalidOperationException>()
+                .With.Message.Contains("quixote").And.Message.Contains("ADBC_DRIVER_PATH"));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ADBC_DRIVER_PATH", previous);
+            directory.Delete(recursive: true);
+        }
     }
 }
