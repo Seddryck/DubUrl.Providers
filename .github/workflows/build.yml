@@ -23,6 +23,7 @@ jobs:
       - name: Prepare Schema QA packages
         shell: pwsh
         run: ./build/Initialize-SchemaQa.ps1
+      - uses: ./.github/actions/build-duburl-analyzer
       - run: dotnet build DubUrl.Providers.slnx -c Release --nologo
       - name: Run provider unit tests and record schema rejection evidence
         run: >-
