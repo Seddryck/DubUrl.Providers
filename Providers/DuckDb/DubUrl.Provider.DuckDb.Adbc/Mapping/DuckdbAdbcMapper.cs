@@ -1,4 +1,6 @@
 using System.Data.Common;
+using DubUrl.Adbc;
+using DubUrl.Provider.DuckDb.Adbc;
 using DubUrl.Provider.DuckDb.Connectivity;
 using DubUrl.Querying.Dialects;
 using DubUrl.Querying.Parametrizing;
@@ -7,6 +9,7 @@ using DubUrl.Mapping;
 
 namespace DubUrl.Provider.DuckDb.Mapping;
 
+[ArrowBulkCopy(typeof(DuckDbArrowBulkCopyProvider))]
 [WrapperMapper<AdbcConnectivity, PositionalParametrizer>("DubUrl.Provider.DuckDb.Adbc")]
 public class DuckdbAdbcMapper : BaseMapper, IFileBasedMapper
 {
