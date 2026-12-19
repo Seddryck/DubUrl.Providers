@@ -24,6 +24,12 @@ $packages = @(
     @{ Id = 'DubUrl.Provider.Odbc'; Assembly = 'DubUrl.Provider.Odbc' },
     @{ Id = 'DubUrl.Provider.Oracle'; Assembly = 'DubUrl.Provider.Oracle' },
     @{ Id = 'DubUrl.Provider.PostgreSql'; Assembly = 'DubUrl.Provider.PostgreSql' },
+    @{ Id = 'DubUrl.Provider.Quixote'; Assembly = 'DubUrl.Provider.Quixote' },
+    @{
+        Id = 'DubUrl.Provider.Quixote.Adbc'
+        Assembly = 'DubUrl.Provider.Quixote.Adbc'
+        Dependencies = @{ 'DubUrl.Adbc' = ''; 'DubUrl.Provider.Quixote' = "[$Version,1.0.0)" }
+    },
     @{ Id = 'DubUrl.Provider.Snowflake'; Assembly = 'DubUrl.Provider.Snowflake' },
     @{ Id = 'DubUrl.Provider.Spark'; Assembly = 'DubUrl.Provider.Spark' },
     @{ Id = 'DubUrl.Provider.Hive'; Assembly = 'DubUrl.Provider.Hive' },
