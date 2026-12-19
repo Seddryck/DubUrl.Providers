@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "providerCommit": "52fb2274b3a404ebcd0c5907f0f03c3de0965cd5",
-  "runUrl": "https://github.com/Seddryck/DubUrl.Providers/actions/runs/47640019116/attempts/1",
-  "dubUrlVersion": "0.85.0",
+  "providerCommit": "2cb7532e80f9ba0b0cebc43794e4c2cae20adda8",
+  "runUrl": "https://github.com/Seddryck/DubUrl.Providers/actions/runs/50535472469/attempts/1",
+  "dubUrlVersion": "0.87.0",
   "dubUrlSchemaVersion": "0.115.0",
   "features": [
     {
@@ -7369,6 +7369,419 @@
                     ]
                   }
                 ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "quixote",
+      "label": "Quixote",
+      "targets": [
+        {
+          "id": "quixote",
+          "variant": null,
+          "artifact": null,
+          "coverage": {
+            "tables": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "column-facets": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "nullability": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "table-replacement": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "range-partitions": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "primary-keys": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "foreign-keys": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "unique": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "comparison-check": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "membership-check": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "regex-check": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "indexes": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "unique-index": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "index-order": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "views": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "comments": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "literal-default": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "null-default": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "current-date": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "current-time": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "current-timestamp": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "utc-timestamp": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "current-user": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "session-user": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "current-schema": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "current-database": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "uuid-native": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "uuid-text": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "uuid-binary": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "sequence-default": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "identity": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "computed": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "stored-computed": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "virtual-computed": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "native-array": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "native-map": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "native-struct": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "native-json": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "json-text": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
+              }
+            },
+            "vector": {
+              "inspect": {
+                "status": "unverified",
+                "evidence": []
+              },
+              "generate": {
+                "status": "unverified",
+                "evidence": []
               }
             }
           }
