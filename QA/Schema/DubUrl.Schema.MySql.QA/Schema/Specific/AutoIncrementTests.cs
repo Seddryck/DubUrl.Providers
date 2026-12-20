@@ -13,7 +13,8 @@ public sealed partial class MySqlBaselineTests
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
-        var name = $"duburl_identity_{Guid.NewGuid():N}";
+        // Include the seed in the identifier to exercise the table-option assertion.
+        var name = $"duburl_identity_500_{Guid.NewGuid():N}";
         var quoted = QuoteIdentifier(name);
         try
         {
@@ -29,7 +30,7 @@ public sealed partial class MySqlBaselineTests
             Assert.That(table.Columns["id"].Generation, Is.TypeOf<ProviderDefaultIdentityColumnGeneration>());
 
             var sql = new SchemaScriptRenderer(CreateDialect()).Render(result.Schema);
-            Assert.That(sql, Does.Contain("AUTO_INCREMENT").And.Not.Contain("500"));
+            Assert.That(sql, Does.Contain("AUTO_INCREMENT").And.Not.Match(@"(?i)\bAUTO_INCREMENT(?:\s*=\s*|\s+)500\b"));
             QaSql.Execute(connection, $"DROP TABLE {quoted}");
             QaSql.Execute(connection, sql);
             QaSql.Execute(connection, "SET SESSION auto_increment_increment = 3, auto_increment_offset = 2");
