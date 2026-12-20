@@ -2,13 +2,8 @@
   <Project Path="connectors/Catalog/ConnectorCatalog.Build.csproj" />
   <Project Path="DubUrl.Authentication.Snowflake/DubUrl.Authentication.Snowflake.csproj" />
   <Project Path="DubUrl.Authentication.SqlServer/DubUrl.Authentication.SqlServer.csproj" />
-  <Project Path="DubUrl.BulkCopy.Testing/DubUrl.BulkCopy.Testing.csproj" />
-  <Project Path="DubUrl.BulkCopy.Testing.Dependency/DubUrl.BulkCopy.Testing.Dependency.csproj" />
   <Project Path="Providers/Access/DubUrl.Provider.Access/DubUrl.Provider.Access.csproj" />
   <Project Path="Providers/Access/DubUrl.Provider.MsAccess.QA/DubUrl.Provider.MsAccess.QA.csproj" />
-  <Project Path="Providers/Adomd/DubUrl.Provider.PowerBiDesktop.QA/DubUrl.Provider.PowerBiDesktop.QA.csproj" />
-  <Project Path="Providers/Adomd/DubUrl.Provider.SsasMultidim.QA/DubUrl.Provider.SsasMultidim.QA.csproj" />
-  <Project Path="Providers/Adomd/DubUrl.Provider.SsasTabular.QA/DubUrl.Provider.SsasTabular.QA.csproj" />
   <Project Path="Providers/Build/ProviderBinding.Build.csproj" />
   <Project Path="Providers/Db2/DubUrl.Provider.Db2/DubUrl.Provider.Db2.csproj" />
   <Project Path="Providers/Db2/DubUrl.Provider.Db2.QA/DubUrl.Provider.Db2.QA.csproj" />

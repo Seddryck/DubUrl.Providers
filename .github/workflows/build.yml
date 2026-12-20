@@ -35,8 +35,14 @@ jobs:
           path: artifacts/provider-tests/*net10.0*.trx
           if-no-files-found: warn
           overwrite: true
-      - run: dotnet test DubUrl.BulkCopy.Testing -c Release --no-build --no-restore
       - run: dotnet test QA/DubUrl.Provider.Testing -c Release --no-build --no-restore
+
+  bulkcopy:
+    uses: Seddryck/DubUrl.BulkCopy/.github/workflows/candidate-unit.yml@a33449eb85c6191c382603c0940d1b5e521cb176
+    with:
+      bulkcopy-ref: a33449eb85c6191c382603c0940d1b5e521cb176
+      core-ref: 5e7aacf9db9590bba4a29007f4a20956dd7c5a9b
+      provider-ref: ${{ github.sha }}
 
   schema-qa:
     uses: ./.github/workflows/schema-qa.yml

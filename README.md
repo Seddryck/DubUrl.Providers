@@ -9,7 +9,6 @@ The projects under Providers use released DubUrl Core and DubUrl.Schema packages
 
     dotnet build DubUrl.Providers.slnx
     dotnet test QA/DubUrl.Providers.Testing
-    dotnet test DubUrl.BulkCopy.Testing
 
 The provider unit suite compiles the tests alongside their owning provider and runs without a database. Schema source-compatibility QA can opt into a local package with `./build/Initialize-SchemaQa.ps1 -SourceCommit <sha>` before building in the same PowerShell session.
 
@@ -28,7 +27,7 @@ Schema QA verifies each required shared scenario passed exactly once. See QA/Sch
 
 Every active provider QA job requires a passing live connection lifecycle, customer query, schema discovery capability check, and bulk-copy capability check. Native bulk-copy adapters also inherit the live row and null round trip. Schema providers continue to run the seven full schema suites with the mandatory scenario manifest.
 
-CI live QA is disabled for Snowflake, Teradata, and SSAS Tabular and Multidimensional. SSAS keeps its named checks for its package and manifest checks only.
+ADOMD live QA is owned by DubUrl.Adomd. The named SSAS checks call its reusable workflows with the provider candidate, and Power BI Desktop remains manual. Dedicated BulkCopy tests are owned by DubUrl.BulkCopy and run against the provider candidate; database-specific engines and their live QA remain here.
 The required Apache Drill QA check builds the provider and validates its manifest. Live ODBC QA requires an authenticated driver distribution and is excluded on public runners.
 
 The on-demand [Databricks Free Edition](Providers/Spark/DubUrl.Provider.Databricks.QA/infrastructure/README.md) and [Apache Spark](Providers/Spark/DubUrl.Provider.Spark.QA/infrastructure/README.md) ODBC fixtures check connectivity, DDL, and table metadata using the [Spark SQL and Databricks SQL dialects](Providers/Spark/README.md).
