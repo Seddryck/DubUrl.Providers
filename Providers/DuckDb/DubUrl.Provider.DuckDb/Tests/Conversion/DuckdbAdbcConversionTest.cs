@@ -1,4 +1,4 @@
-using DubUrl.Provider.DuckDb.Mapping;
+using DubUrl.Provider.DuckDb.Adbc.Mapping;
 using DubUrl.Core.Testing.Conversion;
 using Moq;
 using NUnit.Framework;

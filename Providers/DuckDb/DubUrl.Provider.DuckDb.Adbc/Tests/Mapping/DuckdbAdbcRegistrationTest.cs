@@ -1,7 +1,9 @@
+using DubUrl.Adbc;
 using System.Data;
 using System.Data.Common;
 using DubUrl.Core.Testing;
 using DubUrl.Mapping;
+using DubUrl.Provider.DuckDb.Adbc.Mapping;
 using DubUrl.Provider.DuckDb.Mapping;
 using NUnit.Framework;
 
@@ -40,7 +42,17 @@ public class DuckdbAdbcRegistrationTest
             Assert.That(registry.CanHandle("duckdb"), Is.False);
             Assert.That(registry.CanHandle("odbc+duckdb"), Is.False);
             Assert.That(new ConnectionUrl("adbc+duckdb://", registry).Parse(), Is.EqualTo("path=:memory:"));
+            Assert.That(new ConnectionUrl("adbc+duckdb://", registry).TryGetCapability<ArrowBulkCopyCapability>(out var capability), Is.True);
+            Assert.That(capability!.Provider, Is.TypeOf<DuckDbArrowBulkCopyProvider>());
         });
+    }
+
+    [TestCase("duckdb-native", "duckdb://")]
+    [TestCase("duckdb-odbc", "odbc+duckdb://")]
+    public void OtherVariants_DoNotAdvertiseArrowBulkCopy(string connector, string url)
+    {
+        var registry = new ProviderCatalogBuilder().AddModule(ConnectorFixture.Create(connector)).Build();
+        Assert.That(new ConnectionUrl(url, registry).TryGetCapability<ArrowBulkCopyCapability>(out _), Is.False);
     }
 
     [Test]

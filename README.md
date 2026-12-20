@@ -37,6 +37,33 @@ The [Quixote ADBC provider](Providers/Quixote/README.md) supports embedded queri
 
 The published [DubUrl.ProviderTesting 0.60.0 package](https://www.nuget.org/packages/DubUrl.ProviderTesting/0.60.0) remains available for compatibility. The internal DubUrl.Provider.QA project is not published.
 
+## DuckDB Arrow bulk copy
+
+Install the `duckdb-adbc` connector with a compatible native DuckDB ADBC library (qualified against DuckDB.NET.Bindings.Full 1.5.6). The Arrow ingestion provider uses the connector's installed-driver discovery, including `ADBC_DRIVER_PATH`. Check support with `ConnectionUrl.TryGetCapability<ArrowBulkCopyCapability>` from `DubUrl.Adbc` (0.87.0 or later).
+
+```csharp
+using DubUrl;
+using DubUrl.Adbc;
+
+var destination = new ConnectionUrl("adbc+duckdb:///warehouse.duckdb");
+if (destination.TryGetCapability<ArrowBulkCopyCapability>(out _))
+    await destination.BulkCopyArrowAsync("orders", sourceStream, schemaName: "sales",
+        columnMapping: new Dictionary<string, string> { ["source_id"] = "id" },
+        cancellationToken: cancellationToken);
+```
+
+The native driver spike in `DuckdbAdbcTests.NativeDriver_BindsArrowStreamForBulkIngestion` exercises ADBC `BindStream` and `BulkIngest`. The adapter consumes batches sequentially using `Bind` and the Arrow C data interface. It projects Arrow arrays for explicit mappings and stages them natively in one DuckDB transaction before inserting into the existing destination table. No managed row objects are created. Cancellation is cooperative at connection acquisition, batch reads, and native statement boundaries. Any failure before commit rolls back the transaction. Dispose the source stream after the task completes.
+
+The initial type coverage is matching Arrow signed and unsigned integers, float, double, boolean, string, and binary fields. Other mapped types, missing source or destination columns, ambiguous or duplicate column names, and mismatched types raise `NotSupportedException` before destination rows are written. A null mapping uses matching names. Explicit mappings may select a subset of source fields.
+
+| Connector | Arrow ingestion |
+| --- | --- |
+| `duckdb-adbc` | Available with a compatible native ADBC driver. |
+| `duckdb-native` | The DuckDB.NET 1.5.6 managed ingestion surface is the row appender. Use the existing `IDataReader` bulk-copy capability. |
+| `duckdb-odbc` | The ODBC driver exposes no Arrow ingestion interface. |
+
+The Core Arrow extension reports unsupported connector capabilities when invoked on an unavailable variant. The native row-based bulk-copy adapter is available independently.
+
 ## Databricks OAuth over ODBC
 
 Supply a current OAuth access token from your application when opening a connection with the registered **Databricks ODBC Driver**.

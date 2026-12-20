@@ -8,6 +8,7 @@
                       LogicalName="DubUrl.Provider.DuckDb.Sql.Formatting.ReservedKeywords.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="DubUrl.Provider.DuckDb.Adbc" />
     <PackageReference Include="DubUrl.Schema" Version="$(SchemaPackageVersion)" />
   </ItemGroup>
   <Import Project="..\..\Provider.Build.props" />

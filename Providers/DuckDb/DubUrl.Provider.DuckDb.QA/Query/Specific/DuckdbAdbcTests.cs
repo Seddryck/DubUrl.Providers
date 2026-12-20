@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using NUnit.Framework;
 using Apache.Arrow;
 using Apache.Arrow.Types;
+using Apache.Arrow.Ipc;
 
 namespace DubUrl.Provider.DuckDb.QA.Query.Specific;
 
@@ -23,6 +24,103 @@ public class DuckdbAdbcTests
 
     [TearDown]
     public void UnregisterDriver() => DbProviderFactories.UnregisterFactory("DubUrl.Provider.DuckDb.Adbc");
+
+    [Test]
+    public async Task NativeDriver_BindsArrowStreamForBulkIngestion()
+    {
+        using var sourceSession = new AdbcConnectionUrl("adbc+duckdb://").Open();
+        using var query = sourceSession.Connection.CreateStatement();
+        query.SqlQuery = "SELECT i::BIGINT AS id, CASE WHEN i = 0 THEN NULL::VARCHAR ELSE 'value' END AS name FROM range(3) t(i)";
+        using var stream = query.ExecuteQuery().Stream!;
+        using var destination = new AdbcConnectionUrl("adbc+duckdb://").Open();
+        using (var ingest = destination.Connection.BulkIngest("arrow_spike", Apache.Arrow.Adbc.BulkIngestMode.Create))
+        {
+            ingest.BindStream(stream);
+            ingest.ExecuteUpdate();
+        }
+        using var verify = destination.Connection.CreateStatement();
+        verify.SqlQuery = "SELECT count(*), count(name) FROM arrow_spike";
+        using var result = verify.ExecuteQuery().Stream!;
+        using var batch = await result.ReadNextRecordBatchAsync();
+        Assert.That(((Int64Array)batch!.Column(0)).GetValue(0), Is.EqualTo(3));
+        Assert.That(((Int64Array)batch.Column(1)).GetValue(0), Is.EqualTo(2));
+    }
+
+    [TestCase("success")]
+    [TestCase("cancel")]
+    [TestCase("read failure")]
+    [TestCase("invalid mapping")]
+    public async Task ArrowBulkCopy_MultipleBatchesMappingCancellationAndOwnership(string scenario)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"duburl-arrow-{Guid.NewGuid():N}.db");
+        var url = $"adbc+duckdb:////{path.Replace('\\', '/')}";
+        var oldDriverPath = Environment.GetEnvironmentVariable("ADBC_DRIVER_PATH");
+        var filename = OperatingSystem.IsWindows() ? "duckdb.dll" : OperatingSystem.IsMacOS() ? "libduckdb.dylib" : "libduckdb.so";
+        Environment.SetEnvironmentVariable("ADBC_DRIVER_PATH", Path.GetDirectoryName(Path.Combine(AppContext.BaseDirectory, "runtimes", RuntimeInformation.RuntimeIdentifier, "native", filename)));
+        try
+        {
+            using (var connection = new ConnectionUrl(url).Open())
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "CREATE SCHEMA sales; CREATE TABLE sales.orders (name VARCHAR, id BIGINT)";
+                command.ExecuteNonQuery();
+            }
+            var destination = new ConnectionUrl(url);
+            Assert.That(destination.TryGetCapability<ArrowBulkCopyCapability>(out _), Is.True);
+            using var cancellation = new CancellationTokenSource();
+            using var source = new TestStream(scenario == "cancel" ? cancellation : null, scenario == "read failure");
+            var mapping = new Dictionary<string, string> { ["source_id"] = "id", ["source_name"] = "name" };
+            if (scenario == "cancel")
+                await Assert.CatchAsync<OperationCanceledException>(() => destination.BulkCopyArrowAsync("orders", source, "sales", mapping, cancellation.Token));
+            else if (scenario == "read failure")
+                await Assert.ThrowsAsync<InvalidOperationException>(() => destination.BulkCopyArrowAsync("orders", source, "sales", mapping));
+            else if (scenario == "invalid mapping")
+            {
+                mapping["source_name"] = "id";
+                await Assert.ThrowsAsync<NotSupportedException>(() => destination.BulkCopyArrowAsync("orders", source, "sales", mapping));
+                Assert.That(source.BatchIndex, Is.Zero);
+            }
+            else
+                await destination.BulkCopyArrowAsync("orders", source, "sales", mapping);
+            Assert.That(source.Disposed, Is.False);
+            var database = new DatabaseUrl(url);
+            Assert.That(database.ReadScalar<long>("SELECT count(*) FROM sales.orders"), Is.EqualTo(scenario == "success" ? 4 : 0));
+            Assert.That(database.ReadScalar<long>("SELECT count(*) FROM sales.orders WHERE name IS NULL"), Is.EqualTo(scenario == "success" ? 2 : 0));
+            Assert.That(database.ReadScalar<long>("SELECT count(*) FROM information_schema.tables WHERE starts_with(table_name, 'duburl_arrow_')"), Is.Zero);
+            if (scenario == "success")
+                Assert.That(database.ReadScalar<long>("SELECT sum(id)::BIGINT FROM sales.orders"), Is.EqualTo(6));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ADBC_DRIVER_PATH", oldDriverPath);
+            File.Delete(path);
+            File.Delete(path + ".wal");
+        }
+    }
+
+    private sealed class TestStream(CancellationTokenSource? cancellation, bool fail) : IArrowArrayStream
+    {
+        public Apache.Arrow.Schema Schema { get; } = new Apache.Arrow.Schema.Builder().Field(field => field.Name("source_id").DataType(Int64Type.Default)).Field(field => field.Name("source_name").DataType(StringType.Default).Nullable(true)).Build();
+        public bool Disposed { get; private set; }
+        public int BatchIndex { get; private set; }
+        public ValueTask<RecordBatch?> ReadNextRecordBatchAsync(CancellationToken cancellationToken = default)
+        {
+            if (BatchIndex == 1)
+            {
+                cancellation?.Cancel();
+                if (fail)
+                    throw new InvalidOperationException("Source read failed.");
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            if (BatchIndex == 2)
+                return ValueTask.FromResult<RecordBatch?>(null);
+            var ids = new Int64Array.Builder().Append(BatchIndex * 2).Append(BatchIndex * 2 + 1).Build();
+            var names = new StringArray.Builder().AppendNull().Append("customer").Build();
+            BatchIndex++;
+            return ValueTask.FromResult<RecordBatch?>(new RecordBatch(Schema, [ids, names], 2));
+        }
+        public void Dispose() => Disposed = true;
+    }
 
     [Test]
     public async Task NativeSession_StreamsMultipleTypedArrowBatches()
