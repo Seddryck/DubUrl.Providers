@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "providerCommit": "a6e673ee39c8148f25d5daa42a736993d0d7d1a8",
-  "runUrl": "https://github.com/Seddryck/DubUrl.Providers/actions/runs/50542387084/attempts/1",
-  "dubUrlVersion": "0.87.0",
+  "providerCommit": "9fc4e6e12bfb806a56c216034cd29db2ceb1444a",
+  "runUrl": "https://github.com/Seddryck/DubUrl.Providers/actions/runs/50650165353/attempts/1",
+  "dubUrlVersion": "0.88.0",
   "dubUrlSchemaVersion": "0.115.0",
   "features": [
     {
