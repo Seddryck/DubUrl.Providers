@@ -7,7 +7,7 @@ using DubUrl.Querying.Parametrizing;
 using DubUrl.Provider.DuckDb.Rewriting;
 using DubUrl.Mapping;
 
-namespace DubUrl.Provider.DuckDb.Mapping;
+namespace DubUrl.Provider.DuckDb.Adbc.Mapping;
 
 [ArrowBulkCopy(typeof(DuckDbArrowBulkCopyProvider))]
 [WrapperMapper<AdbcConnectivity, PositionalParametrizer>("DubUrl.Provider.DuckDb.Adbc")]

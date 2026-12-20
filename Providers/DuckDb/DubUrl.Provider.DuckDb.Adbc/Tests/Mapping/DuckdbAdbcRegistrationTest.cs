@@ -3,6 +3,7 @@ using System.Data;
 using System.Data.Common;
 using DubUrl.Core.Testing;
 using DubUrl.Mapping;
+using DubUrl.Provider.DuckDb.Adbc.Mapping;
 using DubUrl.Provider.DuckDb.Mapping;
 using NUnit.Framework;
 
