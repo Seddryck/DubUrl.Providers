@@ -3,15 +3,6 @@
     <WarningsAsErrors>$(WarningsAsErrors);DUB001;DUB002;DUB003;DUB004</WarningsAsErrors>
   </PropertyGroup>
 
-  <!-- Allow CI to use the analyzer from Core before the pinned DubUrl package includes it. -->
-  <Target Name="UseDubUrlAnalyzer" BeforeTargets="CoreCompile" Condition="'$(DubUrlAnalyzerPath)' != ''">
-    <Error Condition="!Exists('$(DubUrlAnalyzerPath)')" Text="DubUrl analyzer not found at $(DubUrlAnalyzerPath)." />
-    <ItemGroup>
-      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'DubUrl.Analyzers'" />
-      <Analyzer Include="$(DubUrlAnalyzerPath)" />
-    </ItemGroup>
-  </Target>
-
   <Target Name="AddInternalsVisibleTo" BeforeTargets="BeforeCompile">
     <!-- Add default suffix if there is no InternalsVisibleTo or InternalsVisibleToSuffix defined -->
     <ItemGroup Condition="@(InternalsVisibleToSuffix->Count()) == 0 AND @(InternalsVisibleTo->Count()) == 0">
