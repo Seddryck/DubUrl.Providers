@@ -11,7 +11,7 @@
     <PackageReference Include="NUnit" Version="5.0.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.1.0" />
     <PackageReference Include="System.Data.OleDb" Version="10.0.12" />
-    <PackageReference Include="DubUrl.OleDb" Version="$(DubUrlVersion)" />
+    <PackageReference Include="DubUrl.OleDb" Version="$(DubUrlOleDbVersion)" />
     <ProjectReference Include="../DubUrl.Provider.Oracle/DubUrl.Provider.Oracle.csproj" />
     <ProjectReference Include="../../../QA/DubUrl.Provider.QA/DubUrl.Provider.QA.csproj" />
   </ItemGroup>

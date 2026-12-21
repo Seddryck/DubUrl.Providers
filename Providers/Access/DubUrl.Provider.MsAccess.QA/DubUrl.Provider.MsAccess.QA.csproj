@@ -10,7 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="DubUrl" Version="$(DubUrlVersion)" />
-    <PackageReference Include="DubUrl.OleDb" Version="$(DubUrlVersion)" />
+    <PackageReference Include="DubUrl.OleDb" Version="$(DubUrlOleDbVersion)" />
     <ProjectReference Include="..\..\..\QA\DubUrl.Provider.QA\DubUrl.Provider.QA.csproj" />
   </ItemGroup>
   <ItemGroup>

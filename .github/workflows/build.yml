@@ -38,10 +38,10 @@ jobs:
       - run: dotnet test QA/DubUrl.Provider.Testing -c Release --no-build --no-restore
 
   bulkcopy:
-    uses: Seddryck/DubUrl.BulkCopy/.github/workflows/candidate-unit.yml@a33449eb85c6191c382603c0940d1b5e521cb176
+    uses: Seddryck/DubUrl.BulkCopy/.github/workflows/candidate-unit.yml@0a5d3bcb7427e60383b8df27b4864e2340fb510d
     with:
-      bulkcopy-ref: a33449eb85c6191c382603c0940d1b5e521cb176
-      core-ref: 5e7aacf9db9590bba4a29007f4a20956dd7c5a9b
+      bulkcopy-ref: 0a5d3bcb7427e60383b8df27b4864e2340fb510d
+      core-ref: a3ea94d7114cd984a4322c8926382d3b34bdbef7
       provider-ref: ${{ github.sha }}
 
   schema-qa:

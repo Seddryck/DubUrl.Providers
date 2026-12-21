@@ -9,9 +9,9 @@ permissions:
   contents: read
 jobs:
   provider-qa:
-    uses: Seddryck/DubUrl.Adomd/.github/workflows/provider-qa.yml@c5de04ff702e72165c1685707dd8b0e1b8d4d3c8
+    uses: Seddryck/DubUrl.Adomd/.github/workflows/provider-qa.yml@7065272b6fffe056afbba4c6e06aa5d3eee41d25
     with:
-      adomd-ref: c5de04ff702e72165c1685707dd8b0e1b8d4d3c8
-      core-ref: 5e7aacf9db9590bba4a29007f4a20956dd7c5a9b
+      adomd-ref: 7065272b6fffe056afbba4c6e06aa5d3eee41d25
+      core-ref: a3ea94d7114cd984a4322c8926382d3b34bdbef7
       provider-ref: ${{ github.sha }}
       suite: ssasmultidim

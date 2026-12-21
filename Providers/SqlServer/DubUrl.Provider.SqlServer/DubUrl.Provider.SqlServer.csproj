@@ -5,7 +5,7 @@
   </ItemGroup>
   <!-- Connector archives select driver-specific dependencies in ProviderBinding.Build. -->
   <ItemGroup Condition="'$(ConnectorTechnology)' == ''">
-    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlVersion)" />
+    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlBulkCopyVersion)" />
     <ProjectReference Include="..\DubUrl.Provider.SqlServer.SqlClient.BulkCopy\DubUrl.Provider.SqlServer.SqlClient.BulkCopy.csproj" />
   </ItemGroup>
   <Import Project="..\..\Provider.Build.props" />
