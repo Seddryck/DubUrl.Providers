@@ -18,7 +18,11 @@ internal static class BulkCopyQaSupport
         : ConnectionUrl("test://localhost/db", Mock.Of<ISchemeRegistry>())
     {
         public override IDialect Dialect => dialect;
-        public override IBulkCopyProvider? BulkCopyProvider => bulkCopyProvider;
+        public override bool TryGetCapability<TCapability>(out TCapability? capability) where TCapability : class
+        {
+            capability = bulkCopyProvider is null ? null : new BulkCopyCapability(bulkCopyProvider) as TCapability;
+            return capability is not null;
+        }
         public override IDbConnection Open() => open?.Invoke() ?? throw new InvalidOperationException("No database should be opened.");
     }
 }

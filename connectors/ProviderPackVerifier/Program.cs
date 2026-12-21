@@ -279,8 +279,7 @@ internal static class Program
             data.Rows.Add(1, "first");
             data.Rows.Add(2, DBNull.Value);
             using var reader = data.CreateDataReader();
-            using var engine = (url.BulkCopyProvider ?? throw new InvalidOperationException("Missing bulk provider."))
-                .Create(url, BulkCopyDependencyResolver.Default);
+            using var engine = new BulkCopyEngineFactory().Create(url);
             if (loadContext.Assemblies.Any(assembly => assembly.GetName().Name == adapterName))
                 throw new InvalidOperationException("Bulk adapter was loaded before execution.");
             engine.Write("Customer", reader);
