@@ -149,6 +149,19 @@ foreach ($entry in $entries) {
         $dependencyReader = [IO.StreamReader]::new($archive.GetEntry($dependencyFile).Open())
         try { $dependencyDocument = $dependencyReader.ReadToEnd() | ConvertFrom-Json -AsHashtable }
         finally { $dependencyReader.Dispose() }
+        if ($entry.provider -ceq 'flightsql-adbc') {
+            $package = 'Apache.Arrow.Adbc.Drivers.Interop.FlightSql/0.24.0'
+            if (-not $dependencyDocument.libraries.Contains($package)) {
+                throw 'The Flight SQL connector must include the qualified Apache Go ADBC driver.'
+            }
+            foreach ($asset in @(
+                'runtimes/win-x64/native/libadbc_driver_flightsql.dll'
+                'runtimes/linux-x64/native/libadbc_driver_flightsql.so'
+                'runtimes/osx-x64/native/libadbc_driver_flightsql.dylib'
+            )) {
+                if ($archivePaths -cnotcontains $asset) { throw "The Flight SQL connector is missing '$asset'." }
+            }
+        }
         if ($entry.provider -ceq 'sqlserver-sqlclient') {
             [xml] $buildProperties = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../Directory.Build.props') -Raw
             $sqlClientVersion = $buildProperties.SelectSingleNode('/Project/PropertyGroup/SqlClientVersion').InnerText

@@ -115,7 +115,9 @@ internal static class ConnectionUrlCatalog
         var mapper = mapping.MapperType;
         route["capabilities"] = JsonSerializer.SerializeToNode(new
         {
-            tlsConfiguration = mapper.GetCustomAttribute<ConnectionConfigurationAttribute>(inherit: false)?.Tls,
+            tlsConfiguration = mapping.ConnectionConfiguration?.Tls
+                ?? mapper.GetCustomAttributes<ProviderCapabilityAttribute>(inherit: false)
+                    .Select(attribute => attribute.CreateCapability()).OfType<ConnectionConfigurationCapability>().SingleOrDefault()?.Tls,
             schemaDiscovery = mapper.IsDefined(typeof(SchemaDiscoveryAttribute), inherit: false),
             readOnly = mapper.IsDefined(typeof(ReadOnlyConnectionAttribute), inherit: false),
             fileSecret = mapper.IsDefined(typeof(FileSecretConnectionAttribute), inherit: false),

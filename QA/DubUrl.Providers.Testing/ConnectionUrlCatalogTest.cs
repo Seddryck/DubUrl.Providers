@@ -48,6 +48,25 @@ public sealed class ConnectionUrlCatalogTest
         Assert.That(route.GetProperty("capabilities").GetProperty("schemaDiscovery").GetBoolean(), Is.True);
     }
 
+    [Test]
+    public void FlightSqlUsesExplicitDriverAndVerifiedTlsDefault()
+    {
+        var route = Route("flightsql-adbc");
+        var scheme = route.GetProperty("scheme").GetString();
+        Assert.That(scheme, Is.EqualTo("adbc+flightsql+apache-go"));
+        Assert.That(route.GetProperty("registeredSchemes").EnumerateArray().Select(alias => alias.GetString()),
+            Is.EquivalentTo(new[] { "adbc+flightsql", "adbc+flightsql+apache-go" }));
+        Assert.That(route.GetProperty("capabilities").GetProperty("tlsConfiguration").GetString(), Is.EqualTo("FlightSql"));
+        Assert.That(route.GetProperty("capabilities").GetProperty("schemaDiscovery").GetBoolean(), Is.False);
+        var settings = new DbConnectionStringBuilder
+        {
+            ConnectionString = new ConnectionUrl($"{scheme}://flight.example:31337", registry).Parse()
+        };
+        Assert.That(settings["uri"], Is.EqualTo("grpc+tls://flight.example:31337"));
+        settings.ConnectionString = new ConnectionUrl($"{scheme}://flight.example:31337?transport=tcp", registry).Parse();
+        Assert.That(settings["uri"], Is.EqualTo("grpc+tcp://flight.example:31337"));
+    }
+
     [TestCase("default", "HTTPS", true, 8080, "")]
     [TestCase("verified", "HTTPS", true, 8443, ":8443")]
     [TestCase("http", "HTTP", false, 8080, "")]

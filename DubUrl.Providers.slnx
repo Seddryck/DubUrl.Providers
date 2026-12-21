@@ -18,6 +18,9 @@
   <Project Path="Providers/Excel/DubUrl.Provider.MsExcel.QA/DubUrl.Provider.MsExcel.QA.csproj" />
   <Project Path="Providers/FirebirdSql/DubUrl.Provider.FirebirdSql/DubUrl.Provider.FirebirdSql.csproj" />
   <Project Path="Providers/FirebirdSql/DubUrl.Provider.FirebirdSql.QA/DubUrl.Provider.FirebirdSql.QA.csproj" />
+  <Project Path="Providers/FlightSql/DubUrl.Provider.FlightSql/DubUrl.Provider.FlightSql.csproj" />
+  <Project Path="Providers/FlightSql/DubUrl.Provider.FlightSql.Adbc/DubUrl.Provider.FlightSql.Adbc.csproj" />
+  <Project Path="Providers/FlightSql/DubUrl.Provider.FlightSql.QA/DubUrl.Provider.FlightSql.QA.csproj" />
   <Project Path="Providers/MySql/DubUrl.Provider.MariaDb.QA/DubUrl.Provider.MariaDb.QA.csproj" />
   <Project Path="Providers/MySql/DubUrl.Provider.MySql/DubUrl.Provider.MySql.csproj" />
   <Project Path="Providers/MySql/DubUrl.Provider.MySql.QA/DubUrl.Provider.MySql.QA.csproj" />

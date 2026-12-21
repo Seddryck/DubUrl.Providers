@@ -20,6 +20,12 @@ $packages = @(
     @{ Id = 'DubUrl.Provider.DuckDb'; Assembly = 'DubUrl.Provider.DuckDb' },
     @{ Id = 'DubUrl.Provider.Excel'; Assembly = 'DubUrl.Provider.Excel' },
     @{ Id = 'DubUrl.Provider.FirebirdSql'; Assembly = 'DubUrl.Provider.FirebirdSql' },
+    @{ Id = 'DubUrl.Provider.FlightSql'; Assembly = 'DubUrl.Provider.FlightSql' },
+    @{
+        Id = 'DubUrl.Provider.FlightSql.Adbc'
+        Assembly = 'DubUrl.Provider.FlightSql.Adbc'
+        Dependencies = @{ 'DubUrl.Adbc' = ''; 'DubUrl.Provider.FlightSql' = "[$Version,1.0.0)"; 'Apache.Arrow.Adbc.Drivers.Interop.FlightSql' = '[0.24.0]' }
+    },
     @{ Id = 'DubUrl.Provider.MySql'; Assembly = 'DubUrl.Provider.MySql' },
     @{ Id = 'DubUrl.Provider.Odbc'; Assembly = 'DubUrl.Provider.Odbc' },
     @{ Id = 'DubUrl.Provider.Oracle'; Assembly = 'DubUrl.Provider.Oracle' },

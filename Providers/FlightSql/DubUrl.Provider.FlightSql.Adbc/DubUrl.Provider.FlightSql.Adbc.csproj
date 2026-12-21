@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Apache Go ADBC driver factory for remote Flight SQL endpoints.</Description>
+    <PackageTags>connection-string;database;flightsql;adbc;arrow</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="DubUrl.Adbc" Version="$(DubUrlVersion)" />
+    <PackageReference Include="Apache.Arrow.Adbc.Drivers.Interop.FlightSql" Version="[0.24.0]" />
+    <ProjectReference Include="../DubUrl.Provider.FlightSql/DubUrl.Provider.FlightSql.csproj" />
+  </ItemGroup>
+  <Import Project="..\..\Provider.Build.props" />
+</Project>

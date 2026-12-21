@@ -1,0 +1,26 @@
+{
+  "routes": [
+    {
+      "id": "flightsql-adbc",
+      "api": "ADBC",
+      "driver": "Apache Flight SQL (Go)",
+      "scheme": "adbc+flightsql+apache-go",
+      "locations": ["server"],
+      "fields": {
+        "port": {"layout": "port", "required": true}
+      },
+      "tls": "flightSql",
+      "auth": ["none", {"id": "password", "requiresTls": true}],
+      "note": "The endpoint port is required. TLS with normal certificate verification is the default. Set ca to a PEM CA file when custom trust is required.",
+      "providerInvariant": "DubUrl.Provider.FlightSql.Adbc"
+    }
+  ],
+  "tlsPolicies": {
+    "flightSql": {
+      "modes": [
+        {"id": "default", "label": "Verified TLS (driver default)", "secure": true, "transport": "gRPC over TLS"},
+        {"id": "tcp", "label": "Plaintext gRPC (development only)", "via": "url", "query": {"transport": "tcp"}, "transport": "gRPC"}
+      ]
+    }
+  }
+}
