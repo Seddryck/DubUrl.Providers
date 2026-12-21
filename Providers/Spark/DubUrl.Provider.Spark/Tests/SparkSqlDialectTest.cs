@@ -85,6 +85,18 @@ public sealed class SparkSqlDialectTest
         Assert.That(renderer.Render(schema), Does.EndWith(expected));
     }
 
+    [TestCase("clusterByAuto")]
+    [TestCase("clusteringColumns")]
+    [TestCase("io.unitycatalog.metastoreId")]
+    [TestCase("io.unitycatalog.tableId")]
+    public void DatabricksRejectsSystemManagedTableAnnotations(string key)
+    {
+        var table = new Table(new DatabaseObjectName("items", "sales"), [new Column("id", DbType.Int32)], null, null, null,
+            new Dictionary<string, string> { [key] = "value" });
+        Assert.That(() => new SchemaScriptRenderer(Databricks()).Plan(new([table])),
+            Throws.TypeOf<NotSupportedException>().With.Message.Contains(key));
+    }
+
     [TestCase("odbc+spark", "", typeof(SparkSqlDialect))]
     [TestCase("odbc+spark+http", "", typeof(SparkSqlDialect))]
     [TestCase("odbc+spark+https", "", typeof(SparkSqlDialect))]
