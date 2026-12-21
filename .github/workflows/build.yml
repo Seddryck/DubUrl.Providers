@@ -20,6 +20,9 @@ jobs:
             8.0.416
             9.0.308
             10.0.401
+      - name: Prepare coordinated ingestion candidates
+        if: github.event_name == 'pull_request' && github.head_ref == 'refactor/use-extracted-bulkcopy-contracts'
+        uses: ./.github/actions/prepare-ingestion-candidates
       - name: Prepare Schema QA packages
         shell: pwsh
         run: ./build/Initialize-SchemaQa.ps1
@@ -38,10 +41,10 @@ jobs:
       - run: dotnet test QA/DubUrl.Provider.Testing -c Release --no-build --no-restore
 
   bulkcopy:
-    uses: Seddryck/DubUrl.BulkCopy/.github/workflows/candidate-unit.yml@0a5d3bcb7427e60383b8df27b4864e2340fb510d
+    uses: Seddryck/DubUrl.BulkCopy/.github/workflows/candidate-unit.yml@a0538701370d263a9e6cb20b25ddf9b1d3535748
     with:
-      bulkcopy-ref: 0a5d3bcb7427e60383b8df27b4864e2340fb510d
-      core-ref: a3ea94d7114cd984a4322c8926382d3b34bdbef7
+      bulkcopy-ref: a0538701370d263a9e6cb20b25ddf9b1d3535748
+      core-ref: c05a57d7b67e436ecbafcf62e5682370df4ce991
       provider-ref: ${{ github.sha }}
 
   schema-qa:

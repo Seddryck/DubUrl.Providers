@@ -42,6 +42,9 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.401
+      - name: Prepare coordinated ingestion candidates
+        if: github.event_name == 'pull_request' && github.head_ref == 'refactor/use-extracted-bulkcopy-contracts'
+        uses: ./.github/actions/prepare-ingestion-candidates
       - name: Prepare Schema QA packages
         shell: pwsh
         run: ./build/Initialize-SchemaQa.ps1

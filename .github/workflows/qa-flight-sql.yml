@@ -34,6 +34,9 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ matrix.sdk }}
+      - name: Prepare coordinated ingestion candidates
+        if: github.event_name == 'pull_request' && github.head_ref == 'refactor/use-extracted-bulkcopy-contracts'
+        uses: ./.github/actions/prepare-ingestion-candidates
       - name: Run plaintext and verified TLS QA
         shell: pwsh
         run: ./Providers/FlightSql/DubUrl.Provider.FlightSql.QA/infrastructure/run-qa.ps1 -Framework ${{ matrix.framework }}

@@ -1,0 +1,40 @@
+name: Prepare coordinated ingestion candidates
+description: Validate the BulkCopy relocation against unpublished exact Core and BulkCopy packages.
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v7
+      with:
+        repository: Seddryck/DubUrl
+        ref: c05a57d7b67e436ecbafcf62e5682370df4ce991
+        path: .qa-core
+        persist-credentials: false
+    - uses: actions/checkout@v7
+      with:
+        repository: Seddryck/DubUrl.BulkCopy
+        ref: a0538701370d263a9e6cb20b25ddf9b1d3535748
+        path: .qa-bulkcopy
+        persist-credentials: false
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.401
+    - name: Pack Core candidate
+      shell: pwsh
+      run: ./.qa-bulkcopy/build/Prepare-CoreCandidate.ps1 -CoreRoot .qa-core -RepositoryRoot (Get-Location) -Version 0.91.0
+    - name: Pack BulkCopy candidate and configure package source
+      shell: pwsh
+      run: |
+        $feed = Join-Path $env:GITHUB_WORKSPACE 'artifacts/core-feed'
+        dotnet pack .qa-bulkcopy/DubUrl.BulkCopy/DubUrl.BulkCopy.csproj -c Release -p:Version=0.91.0 -p:DubUrlVersion=0.91.0 -o $feed --nologo
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        [xml] $config = Get-Content NuGet.Config -Raw
+        $mapping = $config.SelectSingleNode("//packageSource[@key='candidate']")
+        $entry = $config.CreateElement('package')
+        $entry.SetAttribute('pattern', 'DubUrl.BulkCopy')
+        $mapping.AppendChild($entry) | Out-Null
+        $config.Save((Join-Path $env:GITHUB_WORKSPACE 'NuGet.Config'))
+        "QA_CORE_VERSION=0.91.0" >> $env:GITHUB_ENV
+        "DubUrlBulkCopyVersion=0.91.0" >> $env:GITHUB_ENV
+        "DubUrlAdomdVersion=0.90.0" >> $env:GITHUB_ENV
+        "DubUrlOleDbVersion=0.90.0" >> $env:GITHUB_ENV
+        Write-Host "Provider candidate $(git rev-parse HEAD); BulkCopy candidate $(git -C .qa-bulkcopy rev-parse HEAD)"
