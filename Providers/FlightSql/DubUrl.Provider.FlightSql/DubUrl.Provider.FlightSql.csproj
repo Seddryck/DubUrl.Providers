@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Apache Arrow Flight SQL URL mapping and ANSI SQL dialect for DubUrl.</Description>
+    <PackageTags>connection-string;database;flightsql;adbc;arrow</PackageTags>
+  </PropertyGroup>
+  <Import Project="..\..\Provider.Build.props" />
+</Project>

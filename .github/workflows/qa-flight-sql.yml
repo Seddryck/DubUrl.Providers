@@ -1,0 +1,56 @@
+name: Flight SQL provider QA
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: qa-flight-sql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  provider-qa:
+    name: Apache Go Flight SQL / GizmoSQL (${{ matrix.framework }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { framework: net8.0, sdk: 8.0.416 }
+          - { framework: net9.0, sdk: 9.0.308 }
+          - { framework: net10.0, sdk: 10.0.401 }
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ matrix.sdk }}
+      - name: Run plaintext and verified TLS QA
+        shell: pwsh
+        run: ./Providers/FlightSql/DubUrl.Provider.FlightSql.QA/infrastructure/run-qa.ps1 -Framework ${{ matrix.framework }}
+      - name: Require actual live test results
+        shell: pwsh
+        run: |
+          $results = @(Get-ChildItem .test-results/flight-sql -Filter '*.trx')
+          if ($results.Count -ne 1) { throw 'Expected one Flight SQL QA result file.' }
+          $run = [xml](Get-Content $results[0].FullName -Raw)
+          $counters = $run.TestRun.ResultSummary.Counters
+          if ([int]$counters.passed -lt 100 -or [int]$counters.failed -ne 0) {
+            throw 'The mandatory Flight SQL live QA did not pass.'
+          }
+      - name: Upload Flight SQL test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-flightsql-apache-go-${{ matrix.framework }}
+          path: .test-results/flight-sql/*.trx
+          if-no-files-found: error

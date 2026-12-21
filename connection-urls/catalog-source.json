@@ -518,6 +518,11 @@
       "routes": ["quixote-adbc"]
      },
      {
+       "id": "flightsql",
+       "label": "Apache Arrow Flight SQL",
+       "routes": ["flightsql-adbc"]
+     },
+     {
        "id": "trino",
       "label": "Trino",
       "routes": [

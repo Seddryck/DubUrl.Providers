@@ -41,6 +41,8 @@ internal sealed class TokenQaRegistry(ISchemeRegistry inner) : ISchemeRegistry
     }
     private sealed class Factory(TokenQaRegistry owner, DbProviderFactory factory) : DbProviderFactory
     {
+        public override DbConnectionStringBuilder? CreateConnectionStringBuilder() => factory.CreateConnectionStringBuilder();
+
         public override DbConnection CreateConnection()
         {
             var connection = factory.CreateConnection() ?? throw new AssertionException("The actual QA provider created no connection.");

@@ -16,6 +16,7 @@
   <ItemGroup>
     <PackageReference Include="DubUrl" Version="[$(DubUrlVersion)]" />
     <ProjectReference Include="..\DuckDb\DubUrl.Provider.DuckDb.Adbc\DubUrl.Provider.DuckDb.Adbc.csproj" Condition="'$(ConnectorTechnology)' == 'DuckDbAdbc'" />
+    <ProjectReference Include="..\FlightSql\DubUrl.Provider.FlightSql.Adbc\DubUrl.Provider.FlightSql.Adbc.csproj" Condition="'$(ConnectorTechnology)' == 'FlightSqlAdbc'" />
     <ProjectReference Include="..\DuckDb\DubUrl.Provider.DuckDb.Native.BulkCopy\DubUrl.Provider.DuckDb.Native.BulkCopy.csproj" Condition="'$(ConnectorTechnology)' == 'DuckDb'" />
     <ProjectReference Include="..\DuckDb\DubUrl.Provider.DuckDb.Native\DubUrl.Provider.DuckDb.Native.csproj" Condition="'$(ConnectorTechnology)' == 'DuckDb'" />
     <ProjectReference Include="..\SqlServer\DubUrl.Provider.SqlServer.SqlClient.BulkCopy\DubUrl.Provider.SqlServer.SqlClient.BulkCopy.csproj" Condition="'$(ConnectorTechnology)' == 'SqlClient'" />

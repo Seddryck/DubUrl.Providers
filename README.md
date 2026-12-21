@@ -34,6 +34,8 @@ The on-demand [Databricks Free Edition](Providers/Spark/DubUrl.Provider.Databric
 
 The [Quixote ADBC provider](Providers/Quixote/README.md) supports embedded queries and catalog discovery through its native driver. The live QA workflow pins Quixote 0.5.1.
 
+The [Arrow Flight SQL ADBC provider](Providers/FlightSql/README.md) supports remote Flight SQL endpoints through Apache's Go driver. The live QA workflow uses a pinned GizmoSQL container with plaintext and verified TLS fixtures.
+
 The published [DubUrl.ProviderTesting 0.60.0 package](https://www.nuget.org/packages/DubUrl.ProviderTesting/0.60.0) remains available for compatibility. The internal DubUrl.Provider.QA project is not published.
 
 ## DuckDB Arrow bulk copy

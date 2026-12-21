@@ -1,0 +1,42 @@
+x-gizmosql: &gizmosql
+  image: gizmodata/gizmosql:1.42.5@sha256:856230514783affe51673cb2adc6eddc66bd9cee902d81889c6f9747c9983e35
+  init: true
+  healthcheck: &healthcheck
+    interval: 2s
+    timeout: 5s
+    retries: 20
+
+x-environment: &environment
+  GIZMOSQL_USERNAME: duburl_qa
+  GIZMOSQL_PASSWORD: ${FLIGHTSQL_QA_PASSWORD:?Set a fixture password}
+  INIT_SQL_COMMANDS_FILE: /fixture/initialize.sql
+
+services:
+  plaintext:
+    <<: *gizmosql
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "gizmosql_client --host localhost --username \"$$GIZMOSQL_USERNAME\" --command 'SELECT COUNT(*) FROM Customer'"]
+    environment:
+      <<: *environment
+      TLS_ENABLED: "0"
+    ports:
+      - "127.0.0.1:39137:31337"
+    volumes:
+      - ./initialize.sql:/fixture/initialize.sql:ro
+
+  tls:
+    <<: *gizmosql
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "gizmosql_client --host localhost --username \"$$GIZMOSQL_USERNAME\" --tls --tls-roots /opt/gizmosql/tls/ca.pem --command 'SELECT COUNT(*) FROM Customer'"]
+    environment:
+      <<: *environment
+      TLS_ENABLED: "1"
+    ports:
+      - "127.0.0.1:39138:31337"
+    volumes:
+      - ./initialize.sql:/fixture/initialize.sql:ro
+      - ${FLIGHTSQL_QA_CERT_DIR:?Set the certificate directory}/server.pem:/opt/gizmosql/tls/cert0.pem:ro
+      - ${FLIGHTSQL_QA_CERT_DIR:?Set the certificate directory}/server.key:/opt/gizmosql/tls/cert0.key:ro
+      - ${FLIGHTSQL_QA_CERT_DIR:?Set the certificate directory}/ca.pem:/opt/gizmosql/tls/ca.pem:ro
