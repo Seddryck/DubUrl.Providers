@@ -173,8 +173,8 @@ public class DefaultProviderDiscoveryTest
             manifest with { DownloadUri = new Uri("https://packages.example/connector.zip"), Sha256 = digest }, archive);
     }
 
-    [TestCase("Didot.Core")]
-    [TestCase("Newtonsoft.Json")]
+    [TestCase("SqlParser")]
+    [TestCase("Microsoft.Extensions.ObjectPool")]
     public async Task InstalledConnector_SharesCoreDependencies_EvenWhenLocalCopiesExist(string name)
     {
         var pack = await Install();
