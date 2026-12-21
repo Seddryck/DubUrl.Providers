@@ -52,5 +52,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: qa-flightsql-apache-go-${{ matrix.framework }}
-          path: .test-results/flight-sql/*.trx
+          path: .test-results/flight-sql/
           if-no-files-found: error

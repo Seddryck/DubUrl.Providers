@@ -49,8 +49,10 @@ not advertised. GizmoSQL does not return column nullability in the ADBC
 `Columns` metadata collection, so complete portable schema mapping cannot be
 qualified from the available metadata.
 
-The provider keeps the Go native library loaded for the life of the process to
-avoid unloading the initialized Go runtime during discovery. Shared handling of
+The provider loads the pinned native package library directly with the Apache
+importer's process-lifetime ownership, avoiding temporary native library probes.
+It retains a library found through the runtime loader during fallback discovery.
+Shared handling of
 this is tracked in [DubUrl #1942](https://github.com/Seddryck/DubUrl/issues/1942).
 
 The managed Apache C# implementation is tracked in

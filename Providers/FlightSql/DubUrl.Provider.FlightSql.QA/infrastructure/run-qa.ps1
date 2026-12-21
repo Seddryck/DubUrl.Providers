@@ -40,7 +40,7 @@ try {
     if (-not $IsWindows) { chmod 644 (Join-Path $certDir 'server.key') }
     Invoke-VerifiedCommand docker @('compose', '-p', $fixtureName, '-f', $compose, 'up', '--detach', '--wait', '--wait-timeout', '90')
     $testArguments = @('test', $qaProject, '-c', 'Release', '-f', $Framework, "-p:TargetFrameworks=$Framework",
-        '--logger', 'trx', '--results-directory', $ResultsDirectory)
+        '--logger', 'trx', '--blame', '--results-directory', $ResultsDirectory)
     if ($Filter) { $testArguments += @('--filter', $Filter) }
     Invoke-VerifiedCommand dotnet $testArguments
 } finally {
