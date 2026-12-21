@@ -24,5 +24,5 @@
     <!-- Only the Tools QA adapter needs the native fixture helpers; runtime libraries stay independent. -->
     <InternalsVisibleTo Include="DubUrl.Tools.ProviderTesting" />
   </ItemGroup>
-  <ItemGroup><EmbeddedResource Include="../Schema/shared-scenarios.json" LogicalName="SharedScenarios.json" /><PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlVersion)" /><PackageReference Include="DubUrl.Schema" Version="$(SchemaPackageVersion)" /></ItemGroup></Project>
+  <ItemGroup><EmbeddedResource Include="../Schema/shared-scenarios.json" LogicalName="SharedScenarios.json" /><PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlBulkCopyVersion)" /><PackageReference Include="DubUrl.Schema" Version="$(SchemaPackageVersion)" /></ItemGroup></Project>
 

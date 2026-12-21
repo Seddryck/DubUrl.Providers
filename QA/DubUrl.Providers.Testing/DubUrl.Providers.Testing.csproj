@@ -10,7 +10,7 @@
     <ProjectReference Include="../../DubUrl.Authentication.SqlServer/DubUrl.Authentication.SqlServer.csproj" />
     <Compile Include="../../Providers/*/DubUrl.Provider.*/Tests/**/*.cs" />
     <EmbeddedResource Include="../Schema/coverage-cases.json" LogicalName="DubUrl.SchemaCoverageCases" />
-    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlVersion)" />
+    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlBulkCopyVersion)" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
     <PackageReference Include="NUnit" Version="5.0.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.1.0" />

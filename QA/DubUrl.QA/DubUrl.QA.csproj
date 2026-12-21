@@ -119,11 +119,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="DubUrl.Adomd" Version="$(DubUrlVersion)" />
-    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlVersion)" />
+    <PackageReference Include="DubUrl.Adomd" Version="$(DubUrlAdomdVersion)" />
+    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlBulkCopyVersion)" />
     <PackageReference Include="DubUrl" Version="$(DubUrlVersion)" />
     <PackageReference Include="DubUrl.Extensions" Version="$(DubUrlVersion)" />
-    <PackageReference Include="DubUrl.OleDb" Version="$(DubUrlVersion)" />
+    <PackageReference Include="DubUrl.OleDb" Version="$(DubUrlOleDbVersion)" />
   </ItemGroup>
 
   <ItemGroup>

@@ -13,7 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\DubUrl.Provider.DuckDb.Native.BulkCopy\DubUrl.Provider.DuckDb.Native.BulkCopy.csproj" />
     <ProjectReference Include="..\DubUrl.Provider.DuckDb.Native\DubUrl.Provider.DuckDb.Native.csproj" />
-    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlVersion)" />
+    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlBulkCopyVersion)" />
     <PackageReference Include="DubUrl" Version="$(DubUrlVersion)" />
     <ProjectReference Include="..\..\..\QA\DubUrl.Provider.QA\DubUrl.Provider.QA.csproj" />
   </ItemGroup>

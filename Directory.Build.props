@@ -24,7 +24,13 @@
 	<PropertyGroup>
 		<!-- Local project versions must satisfy the extracted Schema dependency baseline. -->
         <Version Condition="'$(Version)' == ''">0.60.0</Version>
-        <DubUrlVersion Condition="'$(DubUrlVersion)' == ''">0.88.0</DubUrlVersion>
+        <DubUrlVersion Condition="'$(DubUrlVersion)' == ''">0.89.2</DubUrlVersion>
+        <DubUrlAdomdVersion Condition="'$(DubUrlAdomdVersion)' == '' And '$(QA_CORE_VERSION)' != ''">$(QA_CORE_VERSION)</DubUrlAdomdVersion>
+        <DubUrlAdomdVersion Condition="'$(DubUrlAdomdVersion)' == ''">0.90.0</DubUrlAdomdVersion>
+        <DubUrlOleDbVersion Condition="'$(DubUrlOleDbVersion)' == '' And '$(QA_CORE_VERSION)' != ''">$(QA_CORE_VERSION)</DubUrlOleDbVersion>
+        <DubUrlOleDbVersion Condition="'$(DubUrlOleDbVersion)' == ''">0.90.0</DubUrlOleDbVersion>
+        <DubUrlBulkCopyVersion Condition="'$(DubUrlBulkCopyVersion)' == '' And '$(QA_CORE_VERSION)' != ''">$(QA_CORE_VERSION)</DubUrlBulkCopyVersion>
+        <DubUrlBulkCopyVersion Condition="'$(DubUrlBulkCopyVersion)' == ''">0.90.0</DubUrlBulkCopyVersion>
         <SchemaPackageVersion Condition="'$(SchemaPackageVersion)' == ''">0.115.0</SchemaPackageVersion>
         <!-- The connector must use matching SqlClient and Azure extension versions. -->
         <SqlClientVersion>7.1.2</SqlClientVersion>
