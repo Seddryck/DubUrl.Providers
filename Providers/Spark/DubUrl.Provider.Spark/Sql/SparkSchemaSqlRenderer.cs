@@ -160,7 +160,7 @@ internal class SparkSchemaSqlRenderer : StandardSchemaSqlRenderer, ITableDefinit
         var name = RenderObjectName(dialect, table.Catalog, table.Database, table.Schema, table.Name);
         foreach (var key in annotations.Keys)
         {
-            var reserved = dialect is DatabricksSqlDialect ? SparkTableProperties.IsDelta(key) : SparkHiveTagProperties.IsReserved(key);
+            var reserved = dialect is DatabricksSqlDialect ? SparkTableProperties.IsDatabricksReserved(key) : SparkHiveTagProperties.IsReserved(key);
             if (key.Length == 0 || SparkTableProperties.IsReserved(key) || reserved)
                 throw new NotSupportedException($"Table property '{key}' cannot be set as an annotation on {name}.");
         }

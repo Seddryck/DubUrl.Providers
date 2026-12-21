@@ -18,6 +18,12 @@ internal static class SparkTableProperties
 
     internal static bool IsDelta(string key) => key.StartsWith("delta.", StringComparison.OrdinalIgnoreCase);
 
+    internal static bool IsDatabricksReserved(string key) =>
+        IsDelta(key)
+        || key.StartsWith("io.unitycatalog.", StringComparison.OrdinalIgnoreCase)
+        || key.Equals("clusterByAuto", StringComparison.OrdinalIgnoreCase)
+        || key.Equals("clusteringColumns", StringComparison.OrdinalIgnoreCase);
+
     internal static bool IsReserved(string key) =>
         ColumnAnnotationProperty.IsReserved(key)
         || key.ToLowerInvariant() is "external" or "location" or "owner" or "provider" or "comment"

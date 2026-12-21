@@ -343,7 +343,7 @@ public sealed class DatabricksMetadataReader : SparkCatalogMetadataReader, ISche
         foreach (var key in table.UniqueConstraints)
             DiagnoseKey(SchemaFeature.UniqueConstraints, key.Name, key.Columns);
         return options.Features.Contains(SchemaFeature.Annotations) && read?.Properties.GetValueOrDefault(name) is { } properties
-            ? table with { Annotations = SparkTableProperties.Read(properties, SparkTableProperties.IsDelta) }
+            ? table with { Annotations = SparkTableProperties.Read(properties, SparkTableProperties.IsDatabricksReserved) }
             : table;
 
         void DiagnoseKey(SchemaFeature feature, string? key, IReadOnlyList<string> columns, string? references = null)

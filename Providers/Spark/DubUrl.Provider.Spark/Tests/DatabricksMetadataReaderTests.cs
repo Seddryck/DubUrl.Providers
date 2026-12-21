@@ -259,7 +259,9 @@ public sealed class DatabricksMetadataReaderTests
             _ when sql.Contains("information_schema.columns") =>
                 Rows("catalog_name schema_name table_name column_name ordinal type_name nullable comment",
                     [catalog, "s", "items", "id", 1, "INT", "YES", "Identifier"]),
-            _ when sql.StartsWith("SHOW TBLPROPERTIES") => Rows("key value", ["owner", "property"]),
+            _ when sql.StartsWith("SHOW TBLPROPERTIES") => Rows("key value", ["owner", "property"],
+                    ["clusterByAuto", "true"], ["clusteringColumns", "[]"],
+                    ["io.unitycatalog.metastoreId", "metastore"], ["io.unitycatalog.tableId", "table"]),
             _ when catalog == "c" && sql.Contains("information_schema.table_tags") =>
                 tableTagsInaccessible ? throw new CatalogAccessException()
                     : Rows("catalog_name schema_name table_name tag_name tag_value",
@@ -280,7 +282,7 @@ public sealed class DatabricksMetadataReaderTests
         Assert.Multiple(() =>
         {
             Assert.That(result.IsComplete, Is.EqualTo(!tableTagsInaccessible));
-            Assert.That(table.Annotations["owner"], Is.EqualTo("property"));
+            Assert.That(table.Annotations, Is.EquivalentTo(new Dictionary<string, string> { ["owner"] = "property" }));
             Assert.That(result.TableTagCoverage, Is.EqualTo(tableCoverage));
             Assert.That(result.ColumnTagCoverage, Is.EqualTo(catalog == "c" ? MetadataCoverage.Available : MetadataCoverage.Unsupported));
             Assert.That(column.Description, Is.EqualTo("Identifier"));
