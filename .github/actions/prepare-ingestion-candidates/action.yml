@@ -6,13 +6,13 @@ runs:
     - uses: actions/checkout@v7
       with:
         repository: Seddryck/DubUrl
-        ref: c05a57d7b67e436ecbafcf62e5682370df4ce991
+        ref: 066c648176c07b5ef4e6fcb11d2316ba556e0065
         path: .qa-core
         persist-credentials: false
     - uses: actions/checkout@v7
       with:
         repository: Seddryck/DubUrl.BulkCopy
-        ref: a63cc946f32e1da77b6b9adea5ad18e461561874
+        ref: 229229ed69319921be9525aa139bb6146ae53ceb
         path: .qa-bulkcopy
         persist-credentials: false
     - uses: actions/setup-dotnet@v6

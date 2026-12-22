@@ -142,7 +142,7 @@ internal static class Program
         if (module is not AttributeProviderModule)
             throw new InvalidOperationException("Connector registration must use its implementation attributes directly.");
 
-        // This verifier references Core only: exercise the same discovery path as ConnectionUrl(string).
+        // Exercise the same discovery path as ConnectionUrl(string) without linking any provider driver.
         Environment.SetEnvironmentVariable("DUBURL_PROVIDER_STORE", context.Store.RootPath);
         var schemes = DefaultRegistry.Get();
         var scheme = context.Entry.Schemes?.FirstOrDefault()
@@ -280,6 +280,8 @@ internal static class Program
             data.Rows.Add(2, DBNull.Value);
             using var reader = data.CreateDataReader();
             using var engine = new BulkCopyEngineFactory().Create(url);
+            if (loadContext.Assemblies.Any(assembly => assembly.GetName().Name == "DubUrl.BulkCopy"))
+                throw new InvalidOperationException("The connector must reuse the host BulkCopy contract assembly.");
             if (loadContext.Assemblies.Any(assembly => assembly.GetName().Name == adapterName))
                 throw new InvalidOperationException("Bulk adapter was loaded before execution.");
             engine.Write("Customer", reader);
@@ -293,7 +295,7 @@ internal static class Program
             if (!loadContext.Assemblies.Any(assembly => assembly.GetName().Name == adapterName)
                 || AssemblyLoadContext.Default.Assemblies.Any(assembly => assembly.GetName().Name is "DuckDB.NET.Data" or adapterName))
                 throw new InvalidOperationException("The adapter and driver must stay in the installed connector load context.");
-            Console.WriteLine("Typed DuckDB bulk copy passed in an isolated connector; Core-only host has no linked driver or adapter.");
+            Console.WriteLine("Typed DuckDB bulk copy passed in an isolated connector; the host shares the BulkCopy contract without linking the driver or adapter.");
         }
         finally { File.Delete(path); }
     }
