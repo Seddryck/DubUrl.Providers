@@ -35,7 +35,7 @@
     <ProjectReference Include="..\Spark\DubUrl.Provider.Spark\DubUrl.Provider.Spark.csproj" Condition="'$(ConnectorFamily)' == 'Spark'" />
     <ProjectReference Include="..\Hive\DubUrl.Provider.Hive\DubUrl.Provider.Hive.csproj" Condition="'$(ConnectorFamily)' == 'Hive'" />
     <ProjectReference Include="..\Sqlite\DubUrl.Provider.Sqlite\DubUrl.Provider.Sqlite.csproj" Condition="'$(ConnectorFamily)' == 'Sqlite'" />
-    <ProjectReference Include="..\SqlServer\DubUrl.Provider.SqlServer\DubUrl.Provider.SqlServer.csproj" Condition="'$(ConnectorFamily)' == 'SqlServer'" />
+    <ProjectReference Include="..\SqlServer\DubUrl.Provider.SqlServer\DubUrl.Provider.SqlServer.csproj" Condition="'$(ConnectorFamily)' == 'SqlServer' Or '$(ConnectorTechnology)' == 'OleDb'" />
     <ProjectReference Include="..\Teradata\DubUrl.Provider.Teradata\DubUrl.Provider.Teradata.csproj" Condition="'$(ConnectorFamily)' == 'Teradata'" />
     <ProjectReference Include="..\Text\DubUrl.Provider.Text\DubUrl.Provider.Text.csproj" Condition="'$(ConnectorFamily)' == 'Text'" />
     <ProjectReference Include="..\Trino\DubUrl.Provider.Trino\DubUrl.Provider.Trino.csproj" Condition="'$(ConnectorFamily)' == 'Trino'" />
