@@ -94,7 +94,10 @@ dotnet test Providers/Quixote/DubUrl.Provider.Quixote.QA
 | View definitions | Unavailable from ADBC metadata; inventory retained with a diagnostic |
 | Primary/foreign keys, unique constraints, indexes, defaults, generation, checks, comments, annotations | Unsupported by the provider's metadata reader |
 | Transactions | Unsupported by the native driver; raises an ADBC exception |
-| Explicit read-only connections, bulk ingestion | Unverified |
+| Arrow ingestion on an open ADBC session, create/append/replace/create-or-append | Tested |
+| Scalar reader bulk copy on an open session | Tested |
+| URL-based bulk ingestion, transaction modes and table locks | Unsupported |
+| Explicit read-only connections | Unverified |
 | UUID type, generate_series and sin | Unsupported in the tested native version |
 | Standalone SQL list literals | Unsupported in the tested native version |
 
@@ -104,3 +107,148 @@ catalog (`quixote`) and schema (for example `main`). Unsupported features
 and native types that cannot be represented in the portable schema model
 produce explicit discovery diagnostics. Native Arrow queries retain the
 original nested types.
+
+## Arrow ingestion
+
+Reference `DubUrl.Adbc` 0.92.0 or a compatible later release. The connector
+registers `ArrowBulkCopyCapability` with open-session support and all four
+ingestion modes. Quixote owns a separate database for every open session, so
+URL-based ingestion is rejected before the source is read.
+
+```csharp
+using DubUrl.Adbc;
+using var session = new AdbcConnectionUrl("adbc+quixote://").Open();
+// source is a caller-owned IArrowArrayStream whose schema contains the id field.
+await session.BulkCopyArrowAsync(source, new ArrowBulkCopyDestination("orders"),
+    new ArrowBulkCopyOptions(ArrowBulkCopyMode.Create), cancellationToken);
+
+using var statement = session.Connection.CreateStatement();
+statement.SqlQuery = "SELECT COUNT(*) FROM orders";
+using var result = statement.ExecuteQuery().Stream!;
+using var batch = await result.ReadNextRecordBatchAsync(cancellationToken);
+Console.WriteLine(((Int64Array)batch!.Column(0)).GetValue(0));
+```
+
+Ingestion accepts the default catalog or explicit `quixote`, and the default
+schema or explicit `main` or `temp`. The table name is a single identifier,
+even when it contains a dot or quote. Other catalog and schema names fail
+before reading the stream.
+
+Create and replace can select or rename fields. Append to an existing table
+requires every destination field because Quixote demands a complete matching
+schema. A mapping may select from a larger source and reorder or rename
+columns into the existing destination's native order. Destination column
+names are matched case-insensitively and the provider binds the exact table
+schema. Decimal precision and scale, timestamp units and time zones, and
+nested field schemas must match. Duplicate names, missing fields and
+incompatible types are rejected before reading. Nulls in non-nullable
+destination fields are rejected before binding the affected batch.
+
+The qualified Arrow types include Boolean, signed and unsigned integers,
+single and double precision, UTF-8 strings, binary, Decimal128, timestamps,
+Date32/Date64, Time32/Time64, and nested list, struct and map fields composed
+of these types. Other Arrow types fail explicitly. Empty create and replace
+still create or replace the table's schema. Empty append leaves existing rows
+unchanged.
+
+The provider binds and executes each batch separately. Create, replace and
+create-or-append are applied on the first batch, followed by append. It does
+not use native BindStream, which buffers its supplied batches. Projection
+retains Arrow buffers for the bound batch without taking ownership of the
+source batch's buffers. Native Quixote still copies data into its own table
+storage.
+
+Quixote 0.5.1 uses autocommit. Earlier successful batches remain committed if
+a later source read, native write or cancellation fails. Cancellation before
+or between batches prevents further consumption. In-flight native statement
+cancellation is cooperative and a write may already have committed. The
+provider releases each batch and statement, leaves the input stream and
+session open, and never retries consumed input. The caller must dispose the
+stream and session.
+
+## Open-session row bulk copy
+
+The independently registered row capability has type
+`Func<AdbcSession, IBulkCopyEngine>`. It uses the shared `IBulkCopyEngine`
+contract and returns an engine bound to the supplied Quixote session:
+
+```csharp
+using DubUrl;
+using DubUrl.Adbc;
+using DubUrl.BulkCopy;
+
+var destination = new ConnectionUrl("adbc+quixote://");
+using var session = new AdbcConnectionUrl("adbc+quixote://").Open();
+using (var statement = session.Connection.CreateStatement())
+{
+    statement.SqlQuery = "CREATE TABLE orders (id BIGINT, label VARCHAR)";
+    statement.ExecuteUpdate();
+}
+
+if (destination.TryGetCapability<Func<AdbcSession, IBulkCopyEngine>>(out var create))
+{
+    using var engine = create!(session);
+    // reader is a caller-owned IDataReader with compatible id and label fields.
+    engine.Write("orders", reader);
+}
+```
+
+For applications directly referencing the provider package,
+`QuixoteSessionBulkCopyEngine(session, batchSize: 4096)` also exposes
+`WriteAsync(ArrowBulkCopyDestination, IDataReader, BulkCopyOptions, CancellationToken)`.
+The engine looks up the existing table's schema, matches reader fields by
+name and converts bounded batches using `ArrowDataReaderStream`. The reader
+must cover every destination column. Only scalar types supported by that
+adapter are accepted. Nested reader values and Date64 reader conversion are
+unsupported even though native Arrow ingestion accepts these types.
+
+The engine borrows the session and reader. It rejects transaction mode and
+table-lock options before reading. The URL-based `BulkCopyCapability` is
+absent because its existing shared contract cannot identify an open native
+session. Uniform shared open-session row dispatch is tracked in
+[DubUrl.BulkCopy#4](https://github.com/Seddryck/DubUrl.BulkCopy/issues/4).
+
+## Benchmark methodology
+
+Compare all three paths with the same deterministic scalar dataset, native
+driver, CPU/thread and memory settings, destination schema and row count.
+Use a fresh session and empty destination for each measurement, repeat after
+warm-up, and verify row counts and a checksum of the inserted values.
+
+1. Prepare Arrow batches once, then ingest into the open session with
+   `BulkCopyArrowAsync`. Record batch size.
+2. Read the identical values through an `IDataReader` and the session row
+   engine. Record the reader batch size. Include conversion in the timed
+   section.
+3. Prepare the same dataset as Parquet and use Quixote's `read_parquet`
+   with SQL to populate the equivalent table. Record file creation and
+   ingestion separately so preparation costs remain visible.
+
+Measure elapsed ingestion time, rows per second, managed allocations and
+peak process working set. Record runtime, operating system, driver version,
+data size, batch sizes and file compression. Report both preparation and
+ingestion costs and note that Arrow binding and native storage can still
+copy buffers.
+
+### Sample measurement
+
+The following local measurement used Quixote 0.5.1 on Windows x64, .NET
+10, two CPU and two I/O threads, and 100,000 rows with two `BIGINT`
+columns (`id` and `amount = 3 * id`). Each path used a fresh session and
+an existing empty table. Arrow and reader batches contained up to 4,096
+rows; the Parquet file was written using Quixote's default settings.
+Each path ran in three independent processes after a 1,000-row warm-up.
+All nine runs passed the row-count and checksum checks.
+
+| Path | Preparation (ms) | Ingestion (ms) | Rows/s | Managed allocated bytes | Peak working set (bytes) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Arrow | 10.53 | 0.76 | 132,327,643 | 48,736 | 50,651,136 |
+| IDataReader | 62.84 | 45.22 | 2,211,416 | 8,170,344 | 80,990,208 |
+| Parquet | 14.10 | 1.41 | 71,068,154 | 2,416 | 51,744,768 |
+
+Values are medians. Preparation includes building the Arrow batches or
+DataTable, or generating the Parquet file from the same Arrow values.
+The allocation measurement covers ingestion; the peak working set covers
+the entire process, including warm-up and preparation. The Parquet file
+was read immediately after creation and could benefit from OS caching.
+These measurements describe this small, local workload.

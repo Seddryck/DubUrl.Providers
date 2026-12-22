@@ -32,7 +32,7 @@ The required Apache Drill QA check builds the provider and validates its manifes
 
 The on-demand [Databricks Free Edition](Providers/Spark/DubUrl.Provider.Databricks.QA/infrastructure/README.md) and [Apache Spark](Providers/Spark/DubUrl.Provider.Spark.QA/infrastructure/README.md) ODBC fixtures check connectivity, DDL, and table metadata using the [Spark SQL and Databricks SQL dialects](Providers/Spark/README.md).
 
-The [Quixote ADBC provider](Providers/Quixote/README.md) supports embedded queries and catalog discovery through its native driver. The live QA workflow pins Quixote 0.5.1.
+The [Quixote ADBC provider](Providers/Quixote/README.md) supports embedded queries, catalog discovery and bounded Arrow and reader ingestion on an open native session. The live QA workflow pins Quixote 0.5.1.
 
 The [Arrow Flight SQL ADBC provider](Providers/FlightSql/README.md) supports remote Flight SQL endpoints through Apache's Go driver. The live QA workflow uses a pinned GizmoSQL container with plaintext and verified TLS fixtures.
 
