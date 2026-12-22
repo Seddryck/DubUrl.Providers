@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="DubUrl.Adbc" Version="$(DubUrlVersion)" />
+    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlBulkCopyVersion)" />
     <ProjectReference Include="..\DubUrl.Provider.Quixote\DubUrl.Provider.Quixote.csproj" />
   </ItemGroup>
   <Import Project="..\..\Provider.Build.props" />

@@ -1,5 +1,7 @@
 using System.Data;
 using System.Data.Common;
+using DubUrl.Adbc;
+using DubUrl.BulkCopy;
 using DubUrl.Core.Testing;
 using DubUrl.Mapping;
 using DubUrl.Provider.DuckDb.Adbc;
@@ -58,5 +60,19 @@ public class QuixoteRegistrationTest
         var registry = new ProviderCatalogBuilder().AddApplicationProviders().Build();
         Assert.That(registry.GetProviderFactory(["adbc", "duckdb"]), Is.SameAs(DuckdbAdbcFactory.Instance));
         Assert.That(registry.GetProviderFactory(["adbc", "quixote"]), Is.SameAs(QuixoteAdbcFactory.Instance));
+    }
+
+    [Test]
+    public void OpenSessionCapabilitiesAreRegisteredIndependently()
+    {
+        var url = new ConnectionUrl("adbc+quixote://", Registry());
+        Assert.That(url.TryGetCapability<ArrowBulkCopyCapability>(out var arrow), Is.True);
+        Assert.That(arrow!.Provider, Is.TypeOf<QuixoteArrowBulkCopyProvider>());
+        Assert.That(arrow.Support.SupportsOpenSession, Is.True);
+        Assert.That(arrow.Support.SupportsUrl, Is.False);
+        Assert.That(arrow.Support.Modes, Is.EqualTo(ArrowBulkCopyMode.Append | ArrowBulkCopyMode.Create
+            | ArrowBulkCopyMode.Replace | ArrowBulkCopyMode.CreateOrAppend));
+        Assert.That(url.TryGetCapability<Func<AdbcSession, IBulkCopyEngine>>(out _), Is.True);
+        Assert.That(url.TryGetCapability<BulkCopyCapability>(out _), Is.False);
     }
 }
