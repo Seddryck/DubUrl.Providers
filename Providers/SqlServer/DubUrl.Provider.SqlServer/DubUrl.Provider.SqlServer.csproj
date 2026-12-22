@@ -2,10 +2,10 @@
   <PropertyGroup><Description>SQL Server dialect, mapping, and rewriting for DubUrl.</Description></PropertyGroup>
   <ItemGroup>
     <PackageReference Include="DubUrl.Schema" Version="$(SchemaPackageVersion)" />
+    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlBulkCopyVersion)" />
   </ItemGroup>
   <!-- Connector archives select driver-specific dependencies in ProviderBinding.Build. -->
   <ItemGroup Condition="'$(ConnectorTechnology)' == ''">
-    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlBulkCopyVersion)" />
     <ProjectReference Include="..\DubUrl.Provider.SqlServer.SqlClient.BulkCopy\DubUrl.Provider.SqlServer.SqlClient.BulkCopy.csproj" />
   </ItemGroup>
   <Import Project="..\..\Provider.Build.props" />
