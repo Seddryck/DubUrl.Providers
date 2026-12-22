@@ -81,7 +81,7 @@ public class EncryptedConnectionTests
             var target = new ConnectionUrl("duckdb:///missing.duckdb", registry).WithAuthentication(ConnectionAuthentication.FilePassword(source));
             target.ValidateAuthentication();
             target.ValidateConfiguration();
-            _ = target.Parse(); _ = target.Dialect; _ = target.BulkCopyProvider;
+            _ = target.Parse(); _ = target.Dialect; _ = target.TryGetCapability<DubUrl.BulkCopy.BulkCopyCapability>(out _);
             using var connection = target.Connect();
             Assert.That(connection.State, Is.EqualTo(ConnectionState.Closed));
             Assert.That(source.Calls, Is.Zero);

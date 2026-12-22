@@ -11,4 +11,7 @@
     <PackageReference Include="DubUrl.OleDb" Version="[$(DubUrlOleDbVersion)]" />
     <PackageReference Include="DubUrl.Adomd" Version="[$(DubUrlAdomdVersion)]" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlBulkCopyVersion)" />
+  </ItemGroup>
 </Project>

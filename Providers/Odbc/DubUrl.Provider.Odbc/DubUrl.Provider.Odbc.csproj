@@ -14,4 +14,7 @@
     <ProjectReference Include="..\..\Trino\DubUrl.Provider.Trino\DubUrl.Provider.Trino.csproj" />
   </ItemGroup>
   <Import Project="..\..\Provider.Build.props" />
+  <ItemGroup>
+    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlBulkCopyVersion)" />
+  </ItemGroup>
 </Project>

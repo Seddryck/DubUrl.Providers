@@ -24,7 +24,7 @@ public sealed class DatabricksFileLoaderTests
         {
             Assert.That(databricks.TryGetCapability<FileLoadCapability>(out _), Is.True);
             Assert.That(spark.TryGetCapability<FileLoadCapability>(out _), Is.False);
-            Assert.That(databricks.TryGetCapability<IBulkCopyProvider>(out _), Is.False);
+            Assert.That(databricks.TryGetCapability<BulkCopyCapability>(out _), Is.False);
         });
     }
 

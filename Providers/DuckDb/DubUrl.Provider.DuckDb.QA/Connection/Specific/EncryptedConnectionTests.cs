@@ -129,7 +129,7 @@ public class EncryptedConnectionTests
         data.Rows.Add(2, "bulk-copy"); data.Rows.Add(3, DBNull.Value);
         using var reader = data.CreateDataReader();
         // Exercise lazy provider activation as well as the typed adapter.
-        using (var engine = Target().BulkCopyProvider!.Create(Target(), BulkCopyDependencyResolver.Default))
+        using (var engine = new BulkCopyEngineFactory().Create(Target()))
             engine.Write("sample", reader);
         Assert.That(reader.IsClosed, Is.False);
         using var check = (DuckDBConnection)Target().Open();
@@ -422,7 +422,7 @@ public class EncryptedConnectionTests
             }
             using var data = new DataTable(); data.Columns.Add("id", typeof(int)); data.Columns.Add("title", typeof(string)); data.Rows.Add(7, "isolated");
             using var reader = data.CreateDataReader();
-            using (var engine = target.BulkCopyProvider!.Create(target, BulkCopyDependencyResolver.Default)) engine.Write("sample", reader);
+            using (var engine = new BulkCopyEngineFactory().Create(target)) engine.Write("sample", reader);
             await using var check = await target.OpenAsync();
             using var query = check.CreateCommand(); query.CommandText = "SELECT title FROM sample WHERE id=7";
             Assert.That(await query.ExecuteScalarAsync(), Is.EqualTo("isolated"));
@@ -440,6 +440,7 @@ public class EncryptedConnectionTests
         protected override Assembly? Load(AssemblyName name)
         {
             if (name.Name == typeof(ConnectionUrl).Assembly.GetName().Name) return typeof(ConnectionUrl).Assembly;
+            if (name.Name == typeof(BulkCopyCapability).Assembly.GetName().Name) return typeof(BulkCopyCapability).Assembly;
             var file = resolver.ResolveAssemblyToPath(name);
             return file is null ? null : LoadFromAssemblyPath(file);
         }

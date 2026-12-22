@@ -12,4 +12,7 @@
     <PackageReference Include="DubUrl.Schema" Version="$(SchemaPackageVersion)" />
   </ItemGroup>
   <Import Project="..\..\Provider.Build.props" />
+  <ItemGroup>
+    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlBulkCopyVersion)" />
+  </ItemGroup>
 </Project>

@@ -26,4 +26,8 @@
     <Using Include="DubUrl.Provider.Oracle.QA.Query" />
     <Using Include="DubUrl.Provider.Oracle.QA.Schema.Specific" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The published OleDb package still references an older SQL Server provider; use the migrated source in QA. -->
+    <ProjectReference Include="../../SqlServer/DubUrl.Provider.SqlServer/DubUrl.Provider.SqlServer.csproj" />
+  </ItemGroup>
 </Project>

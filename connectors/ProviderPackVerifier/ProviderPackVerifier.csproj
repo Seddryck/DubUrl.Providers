@@ -9,4 +9,7 @@
     <PackageReference Include="DubUrl" Version="[$(DubUrlVersion)]" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="DubUrl.BulkCopy" Version="$(DubUrlBulkCopyVersion)" />
+  </ItemGroup>
 </Project>
