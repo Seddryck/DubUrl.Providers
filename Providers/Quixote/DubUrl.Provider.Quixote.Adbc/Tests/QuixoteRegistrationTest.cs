@@ -73,6 +73,8 @@ public class QuixoteRegistrationTest
         Assert.That(arrow.Support.Modes, Is.EqualTo(ArrowBulkCopyMode.Append | ArrowBulkCopyMode.Create
             | ArrowBulkCopyMode.Replace | ArrowBulkCopyMode.CreateOrAppend));
         Assert.That(url.TryGetCapability<Func<AdbcSession, IBulkCopyEngine>>(out _), Is.True);
+        Assert.That(url.TryGetCapability<OpenBulkCopyCapability<AdbcSession>>(out var row), Is.True);
+        Assert.That(row!.Provider, Is.TypeOf<QuixoteOpenBulkCopyProvider>());
         Assert.That(url.TryGetCapability<BulkCopyCapability>(out _), Is.False);
     }
 }

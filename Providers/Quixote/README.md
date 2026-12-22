@@ -168,16 +168,15 @@ stream and session.
 
 ## Open-session row bulk copy
 
-The independently registered row capability has type
-`Func<AdbcSession, IBulkCopyEngine>`. It uses the shared `IBulkCopyEngine`
-contract and returns an engine bound to the supplied Quixote session:
+Reference `DubUrl.Adbc` 0.93.0 and `DubUrl.BulkCopy` 0.92.0 or compatible
+later releases. The independently registered row capability has type
+`OpenBulkCopyCapability<AdbcSession>`. It binds the engine to the session's
+existing database and supports the shared asynchronous row-copy API:
 
 ```csharp
-using DubUrl;
 using DubUrl.Adbc;
 using DubUrl.BulkCopy;
 
-var destination = new ConnectionUrl("adbc+quixote://");
 using var session = new AdbcConnectionUrl("adbc+quixote://").Open();
 using (var statement = session.Connection.CreateStatement())
 {
@@ -185,13 +184,17 @@ using (var statement = session.Connection.CreateStatement())
     statement.ExecuteUpdate();
 }
 
-if (destination.TryGetCapability<Func<AdbcSession, IBulkCopyEngine>>(out var create))
+if (session.TryGetCapability<OpenBulkCopyCapability<AdbcSession>>(out _))
 {
-    using var engine = create!(session);
     // reader is a caller-owned IDataReader with compatible id and label fields.
-    engine.Write("orders", reader);
+    await session.BulkCopyAsync("orders", reader);
 }
 ```
+
+Use `BulkCopyDestination` for an explicit table, schema or catalog, and
+`BulkCopyOpen` for synchronous dispatch. The existing
+`Func<AdbcSession, IBulkCopyEngine>` capability remains available to
+applications using the earlier API.
 
 For applications directly referencing the provider package,
 `QuixoteSessionBulkCopyEngine(session, batchSize: 4096)` also exposes
@@ -205,8 +208,7 @@ unsupported even though native Arrow ingestion accepts these types.
 The engine borrows the session and reader. It rejects transaction mode and
 table-lock options before reading. The URL-based `BulkCopyCapability` is
 absent because its existing shared contract cannot identify an open native
-session. Uniform shared open-session row dispatch is tracked in
-[DubUrl.BulkCopy#4](https://github.com/Seddryck/DubUrl.BulkCopy/issues/4).
+session.
 
 ## Benchmark methodology
 

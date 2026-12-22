@@ -34,7 +34,7 @@ $packages = @(
     @{
         Id = 'DubUrl.Provider.Quixote.Adbc'
         Assembly = 'DubUrl.Provider.Quixote.Adbc'
-        Dependencies = @{ 'DubUrl.Adbc' = ''; 'DubUrl.Provider.Quixote' = "[$Version,1.0.0)" }
+        Dependencies = @{ 'DubUrl.Adbc' = ''; 'DubUrl.BulkCopy' = ''; 'DubUrl.Provider.Quixote' = "[$Version,1.0.0)" }
     },
     @{ Id = 'DubUrl.Provider.Snowflake'; Assembly = 'DubUrl.Provider.Snowflake' },
     @{ Id = 'DubUrl.Provider.Spark'; Assembly = 'DubUrl.Provider.Spark' },

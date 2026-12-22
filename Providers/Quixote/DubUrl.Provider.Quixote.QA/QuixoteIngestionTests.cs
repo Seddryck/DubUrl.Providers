@@ -367,6 +367,57 @@ public sealed class QuixoteIngestionTests
     }
 
     [Test]
+    public async Task SharedRowDispatchUsesTheExistingSessionAndRejectsUnsupportedOperations()
+    {
+        using var session = new AdbcConnectionUrl(Url).Open();
+        using var other = new AdbcConnectionUrl(Url).Open();
+        Execute(session, "CREATE TABLE orders (id BIGINT)");
+        Execute(other, "CREATE TABLE orders (id BIGINT)");
+        Assert.That(session.TryGetCapability<OpenBulkCopyCapability<AdbcSession>>(out var capability), Is.True);
+        Assert.That(capability!.Provider, Is.TypeOf<QuixoteOpenBulkCopyProvider>());
+        using var table = new DataTable();
+        table.Columns.Add("id", typeof(long));
+        table.Rows.Add(42L);
+        using var reader = table.CreateDataReader();
+        var target = new BulkCopyDestination("orders", "main", "quixote");
+
+        await Assert.ThrowsAsync<NotSupportedException>(() => session.BulkCopyAsync(target, reader,
+            new BulkCopyOptions { TransactionMode = BulkCopyTransactionMode.WholeCopy }));
+        await Assert.ThrowsAsync<NotSupportedException>(() => session.BulkCopyAsync(target, reader,
+            new BulkCopyOptions { TableLock = true }));
+        await Assert.ThrowsAsync<NotSupportedException>(() => session.BulkCopyAsync(target with { SchemaName = "missing" }, reader));
+        await Assert.CatchAsync<OperationCanceledException>(() => session.BulkCopyAsync(target, reader,
+            cancellationToken: new CancellationToken(true)));
+        Assert.That(Scalar(session, "SELECT COUNT(*) FROM orders"), Is.Zero);
+
+        await session.BulkCopyAsync(target, reader);
+        Assert.That(reader.IsClosed, Is.False);
+        Assert.That(Scalar(session, "SELECT id FROM orders"), Is.EqualTo(42));
+        Assert.That(Scalar(other, "SELECT COUNT(*) FROM orders"), Is.Zero);
+        using var secondReader = table.CreateDataReader();
+        session.BulkCopyOpen("orders", secondReader);
+        Assert.That(Scalar(session, "SELECT COUNT(*) FROM orders"), Is.EqualTo(2));
+        Assert.That(Scalar(other, "SELECT COUNT(*) FROM orders"), Is.Zero);
+    }
+
+    [Test]
+    public async Task SharedRowDispatchPreservesEarlierCommittedBatchOnConversionFailure()
+    {
+        using var session = new AdbcConnectionUrl(Url).Open();
+        Execute(session, "CREATE TABLE orders (id BIGINT)");
+        using var table = new DataTable();
+        table.Columns.Add("id", typeof(object));
+        for (var index = 0; index < 4096; index++)
+            table.Rows.Add((long)index);
+        table.Rows.Add("invalid");
+        using var reader = table.CreateDataReader();
+
+        await Assert.ThrowsAsync<InvalidCastException>(() => session.BulkCopyAsync("orders", reader));
+        Assert.That(reader.IsClosed, Is.False);
+        Assert.That(Scalar(session, "SELECT COUNT(*) FROM orders"), Is.EqualTo(4096));
+    }
+
+    [Test]
     public async Task EmptyFirstBatchCreatesTableOnlyOnce()
     {
         using var session = new AdbcConnectionUrl(Url).Open();
@@ -411,7 +462,7 @@ public sealed class QuixoteIngestionTests
             {
                 Provider = "quixote-adbc",
                 Version = "0.0.0",
-                DubUrlApiRange = "[0.92.0,1.0.0)",
+                DubUrlApiRange = "[0.93.0,1.0.0)",
                 Assembly = family + ".dll",
                 ImplementationAssemblies = [family + ".dll", driver + ".dll"],
                 Driver = driver,
@@ -448,8 +499,11 @@ public sealed class QuixoteIngestionTests
             Assert.That(AssemblyLoadContext.GetLoadContext(url.GetProviderFactory().GetType().Assembly),
                 Is.Not.SameAs(AssemblyLoadContext.Default));
             Assert.That(url.TryGetCapability<Func<AdbcSession, IBulkCopyEngine>>(out var create), Is.True);
+            Assert.That(url.TryGetCapability<OpenBulkCopyCapability<AdbcSession>>(out var row), Is.True);
 
             using var session = new AdbcConnectionUrl(Url, registry).Open();
+            Assert.That(session.TryGetCapability<OpenBulkCopyCapability<AdbcSession>>(out var sessionRow), Is.True);
+            Assert.That(sessionRow, Is.SameAs(row));
             using var source = new TestStream(IdSchema, index => index == 0 ? IdBatch(1, 2) : null);
             await session.BulkCopyArrowAsync(source, Orders, new(ArrowBulkCopyMode.Create));
             using var table = new DataTable();
@@ -458,9 +512,12 @@ public sealed class QuixoteIngestionTests
             using var reader = table.CreateDataReader();
             using var engine = create!(session);
             engine.Write("orders", reader);
-            Assert.That(Scalar(session, "SELECT SUM(id)::BIGINT FROM orders"), Is.EqualTo(6));
+            using var sharedReader = table.CreateDataReader();
+            await session.BulkCopyAsync("orders", sharedReader);
+            Assert.That(Scalar(session, "SELECT SUM(id)::BIGINT FROM orders"), Is.EqualTo(9));
             Assert.That(source.IsDisposed, Is.False);
             Assert.That(reader.IsClosed, Is.False);
+            Assert.That(sharedReader.IsClosed, Is.False);
         }
         finally
         {

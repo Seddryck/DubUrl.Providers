@@ -7,7 +7,7 @@ using DubUrl.Mapping;
 namespace DubUrl.Provider.Quixote.Adbc;
 
 /// <summary>Copies scalar reader rows into an existing table on a borrowed Quixote session.</summary>
-public sealed class QuixoteSessionBulkCopyEngine : IBulkCopyEngine
+public sealed class QuixoteSessionBulkCopyEngine : IOpenBulkCopyEngine
 {
     private readonly AdbcSession session;
     private readonly int batchSize;
@@ -29,6 +29,14 @@ public sealed class QuixoteSessionBulkCopyEngine : IBulkCopyEngine
 
     public void Write(string tableName, IDataReader dataReader, BulkCopyOptions options)
         => WriteAsync(new ArrowBulkCopyDestination(tableName), dataReader, options).GetAwaiter().GetResult();
+
+    Task IOpenBulkCopyEngine.WriteAsync(BulkCopyDestination destination, IDataReader dataReader,
+        BulkCopyOptions options, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        return WriteAsync(new ArrowBulkCopyDestination(destination.TableName, destination.SchemaName, destination.CatalogName),
+            dataReader, options, cancellationToken);
+    }
 
     /// <summary>Appends to an existing table without owning the reader or session.</summary>
     public async Task WriteAsync(ArrowBulkCopyDestination destination, IDataReader reader,
@@ -69,6 +77,13 @@ public sealed class QuixoteSessionBulkCopyEngine : IBulkCopyEngine
     }
 
     public void Dispose() => disposed = true;
+}
+
+/// <summary>Creates row-copy engines that borrow an open Quixote session.</summary>
+public sealed class QuixoteOpenBulkCopyProvider : IOpenBulkCopyProvider<AdbcSession>
+{
+    public IOpenBulkCopyEngine Create(AdbcSession destination, IBulkCopyDependencyResolver dependencies)
+        => new QuixoteSessionBulkCopyEngine(destination);
 }
 
 [AttributeUsage(AttributeTargets.Class)]
