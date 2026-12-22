@@ -440,6 +440,7 @@ public class EncryptedConnectionTests
         protected override Assembly? Load(AssemblyName name)
         {
             if (name.Name == typeof(ConnectionUrl).Assembly.GetName().Name) return typeof(ConnectionUrl).Assembly;
+            if (name.Name == typeof(BulkCopyCapability).Assembly.GetName().Name) return typeof(BulkCopyCapability).Assembly;
             var file = resolver.ResolveAssemblyToPath(name);
             return file is null ? null : LoadFromAssemblyPath(file);
         }
