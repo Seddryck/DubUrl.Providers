@@ -37,6 +37,29 @@ jobs:
       - name: Prepare coordinated ingestion candidates
         if: github.event_name == 'pull_request' && github.head_ref == 'refactor/use-extracted-bulkcopy-contracts'
         uses: ./.github/actions/prepare-ingestion-candidates
+      # Draft-only validation until the three adapter fixes ship together.
+      - name: Build the DubUrl ADBC candidate for Flight SQL QA
+        if: github.event.pull_request.draft && github.head_ref == 'fix/flight-sql-adapter'
+        shell: bash
+        env:
+          FRAMEWORK: ${{ matrix.framework }}
+        run: |
+          prepare=3e75e0b888cb4032444a55ec56f461ffe49d1c53
+          reader=f32f96f2a3a24633aa8f5d02b2471cbd51d6842c
+          discovery=0e1afb7a986f0a2300e53c7d71357525067ebcfe
+          git init "$RUNNER_TEMP/flight-sql-core"
+          cd "$RUNNER_TEMP/flight-sql-core"
+          git fetch --depth=2 --no-tags https://github.com/Seddryck/DubUrl.git "$prepare" "$reader" "$discovery"
+          git checkout --detach "$prepare"
+          git cherry-pick --no-commit "$reader" "$discovery"
+          feed="$RUNNER_TEMP/flight-sql-feed"
+          candidate=0.93.1-flightsql.1940.1941.1942
+          for project in Parser Core Querying MicroOrm Compatibility Extensions Adbc; do
+            dotnet pack "DubUrl.$project/DubUrl.$project.csproj" -c Release -o "$feed" \
+              -p:TargetFrameworks="$FRAMEWORK" -p:Version=0.93.0 -p:PackageVersion="$candidate"
+          done
+          echo "DubUrlVersion=$candidate" >> "$GITHUB_ENV"
+          echo "RestoreAdditionalProjectSources=$feed" >> "$GITHUB_ENV"
       - name: Run plaintext and verified TLS QA
         shell: pwsh
         run: ./Providers/FlightSql/DubUrl.Provider.FlightSql.QA/infrastructure/run-qa.ps1 -Framework ${{ matrix.framework }}
