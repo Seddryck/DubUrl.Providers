@@ -1,3 +1,4 @@
+using DubUrl.Provider.PostgreSql.Mapping;
 using DubUrl.Querying.Templating;
 using DubUrl.Provider.PostgreSql.Schema.Generation;
 using DubUrl.Provider.PostgreSql.Sql.Functions;
@@ -25,8 +26,17 @@ namespace DubUrl.Provider.PostgreSql.Sql;
 [ReturnCaster<DateTimeCaster<DateOnly>>]
 [ReturnCaster<TimeSpanCaster<TimeOnly>>]
 [ParentLanguage<SqlLanguage>]
-public class PgsqlDialect : BaseDialect
+public class PgsqlDialect : BaseDialect, IQueryDialect
 {
+    /// <summary>Offline renderer using the native connector's parameter convention.</summary>
+    public static QueryRenderer CreateQueryRenderer()
+        => new(new PgsqlDialect(new SqlLanguage(), [], new PgsqlRenderer(), [],
+            PgsqlTypeMapper.Instance, PgsqlFunctionMapper.Instance), new NpgsqlParametrizer());
+
+    public string NullSafeEquals(Func<string> left, Func<string> right) => $"{left()} IS NOT DISTINCT FROM {right()}";
+    public string TestTrue(string condition) => $"({condition} IS TRUE)";
+    public string ProjectBoolean(Func<string> condition) => condition();
+
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",

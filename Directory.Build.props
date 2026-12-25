@@ -24,7 +24,7 @@
 	<PropertyGroup>
 		<!-- Local project versions must satisfy the extracted Schema dependency baseline. -->
         <Version Condition="'$(Version)' == ''">0.60.0</Version>
-        <DubUrlVersion Condition="'$(DubUrlVersion)' == ''">0.93.0</DubUrlVersion>
+        <DubUrlVersion Condition="'$(DubUrlVersion)' == ''">0.95.0</DubUrlVersion>
         <DubUrlAdomdVersion Condition="'$(DubUrlAdomdVersion)' == '' And '$(QA_CORE_VERSION)' != ''">$(QA_CORE_VERSION)</DubUrlAdomdVersion>
         <DubUrlAdomdVersion Condition="'$(DubUrlAdomdVersion)' == ''">0.90.0</DubUrlAdomdVersion>
         <DubUrlOleDbVersion Condition="'$(DubUrlOleDbVersion)' == '' And '$(QA_CORE_VERSION)' != ''">$(QA_CORE_VERSION)</DubUrlOleDbVersion>
