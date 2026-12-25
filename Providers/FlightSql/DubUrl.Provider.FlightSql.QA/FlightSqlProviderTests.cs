@@ -25,11 +25,6 @@ public sealed class FlightSqlProviderTests(bool tls) : ProviderContract
         where $clauses:{clause | $clause.Field; format="identity"$ $clause.Operator$ $clause.Value; format="value"$}; separator=" and "$
         """;
 
-    // The shared contract binds without Prepare; the Go Flight SQL driver requires it.
-    protected override bool SupportsPositionalParameters => false;
     protected override bool SupportsNamedParameters => false;
-    // The shared ADBC reader does not accept Dapper's SequentialAccess flag.
-    protected override bool SupportsDapper => false;
-    protected override bool SupportsDapperRepository => false;
     protected override bool SupportsInterval => false;
 }

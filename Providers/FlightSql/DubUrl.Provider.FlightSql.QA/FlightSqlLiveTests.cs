@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Apache.Arrow.Adbc;
 using Apache.Arrow.Types;
+using Dapper;
 using DubUrl.Adbc;
 using NUnit.Framework;
 
@@ -15,6 +16,66 @@ public sealed class FlightSqlLiveTests(bool tls)
     public void RequireFixture() => FlightSqlFixture.Require();
 
     private string Url => FlightSqlFixture.Url(tls);
+
+    [Test]
+    public void RepeatedOpenCloseExecutesOnEachConnection()
+    {
+        using var connection = new ConnectionUrl(Url).Connect();
+        for (var i = 0; i < 3; i++)
+        {
+            connection.Open();
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "select 42";
+                Assert.That(command.ExecuteScalar(), Is.EqualTo(42));
+            }
+            connection.Close();
+        }
+    }
+
+    [Test]
+    public void DatabaseUrlBindsPositionalParameter()
+    {
+        using var database = new DatabaseUrl(Url);
+        const string sql = """select FullName from Customer where CustomerId=$id; format="parameter"$""";
+        var result = database.ReadScalarNonNull<string>(sql, new Dictionary<string, object?> { ["id"] = 2 });
+        Assert.That(result, Is.EqualTo("Albert Einstein"));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void RebindsPositionalParameter(bool explicitPrepare)
+    {
+        using var connection = (DbConnection)new ConnectionUrl(Url).Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "select FullName from Customer where CustomerId=?";
+        if (explicitPrepare)
+            command.Prepare();
+        else
+        {
+            var input = command.CreateParameter();
+            input.DbType = System.Data.DbType.Int32;
+            command.Parameters.Add(input);
+        }
+        var parameter = command.Parameters[0];
+        parameter.Value = 1;
+        Assert.That(command.ExecuteScalar(), Is.EqualTo("Nikola Tesla"));
+        parameter.Value = 2;
+        using var reader = command.ExecuteReader();
+        Assert.That(reader.Read(), Is.True);
+        Assert.That(reader.GetString(0), Is.EqualTo("Albert Einstein"));
+        Assert.That(command.Parameters[0], Is.SameAs(parameter));
+    }
+
+    [Test]
+    public async Task DapperFirstAndSingleRespectRowCount()
+    {
+        using var connection = new ConnectionUrl(Url).Open();
+        const string sql = "select FullName from Customer order by CustomerId";
+        Assert.That(connection.QueryFirst<string>(sql), Is.EqualTo("Nikola Tesla"));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await connection.QuerySingleAsync<string>(sql));
+        Assert.That(await connection.QuerySingleAsync<string>(sql + " limit 1"), Is.EqualTo("Nikola Tesla"));
+    }
 
     [TestCase(true)]
     [TestCase(false)]
