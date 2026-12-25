@@ -56,7 +56,7 @@ jobs:
           candidate=0.93.1-flightsql.1940.1941.1942
           for project in Parser Core Querying MicroOrm Compatibility Extensions Adbc; do
             dotnet pack "DubUrl.$project/DubUrl.$project.csproj" -c Release -o "$feed" \
-              -p:TargetFrameworks="$FRAMEWORK" -p:Version=0.93.0 -p:PackageVersion="$candidate"
+              -p:TargetFrameworks="$FRAMEWORK" -p:Version=0.93.0 -p:PackageVersion="$candidate" -p:PackageIcon=
           done
           echo "DubUrlVersion=$candidate" >> "$GITHUB_ENV"
           echo "RestoreAdditionalProjectSources=$feed" >> "$GITHUB_ENV"
