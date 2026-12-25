@@ -1,6 +1,6 @@
 # Apache Arrow Flight SQL
 
-Install `DubUrl.Provider.FlightSql.Adbc` with its matching `DubUrl.Adbc` dependency.
+Install `DubUrl.Provider.FlightSql.Adbc` with `DubUrl.Adbc` 0.94.0 or later.
 The package uses Apache's Go ADBC driver 0.24.0 with native assets for Windows x64,
 Linux x64 and macOS x64. Driver loading is deferred until a connection or
 Arrow-native session opens.
