@@ -8,6 +8,6 @@ jobs:
     uses: Seddryck/DubUrl.Adomd/.github/workflows/provider-qa.yml@7065272b6fffe056afbba4c6e06aa5d3eee41d25
     with:
       adomd-ref: 7065272b6fffe056afbba4c6e06aa5d3eee41d25
-      core-ref: 5bddcc8dfa572e326dd3ca4a842d4b7d4df221c1
+      core-ref: 7324197b8032f47a2673e8ac7f82f61eff5afcd5
       provider-ref: ${{ github.sha }}
       suite: powerbidesktop

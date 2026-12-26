@@ -6,6 +6,6 @@ runs:
     - uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 10.0.401
-    - uses: Seddryck/DubUrl/.github/actions/prepare-core-candidate@5bddcc8dfa572e326dd3ca4a842d4b7d4df221c1
+    - uses: Seddryck/DubUrl/.github/actions/prepare-core-candidate@7324197b8032f47a2673e8ac7f82f61eff5afcd5
       with:
         version: 0.95.0
