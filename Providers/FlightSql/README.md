@@ -1,6 +1,6 @@
 # Apache Arrow Flight SQL
 
-Install `DubUrl.Provider.FlightSql.Adbc` with DubUrl 0.90.0 or later.
+Install `DubUrl.Provider.FlightSql.Adbc` with `DubUrl.Adbc` 0.94.0 or later.
 The package uses Apache's Go ADBC driver 0.24.0 with native assets for Windows x64,
 Linux x64 and macOS x64. Driver loading is deferred until a connection or
 Arrow-native session opens.
@@ -35,25 +35,31 @@ to customize connection establishment timeout.
 ## Qualified behavior
 
 The GizmoSQL fixture exercises the Go driver using both transports, with the
-standard Customer data, authentication, positional prepared parameters, scalar
-and multi-row queries, typed and nullable results, Arrow record batches,
-connection lifecycle, and native/ADO.NET catalog and column inventory.
+standard Customer data, authentication, scalar and multi-row queries, Dapper
+and its asynchronous repository contract, typed and nullable results, Arrow
+record batches, repeated opens, and native/ADO.NET catalog and column inventory.
 
-For positional ADO.NET parameters call `Prepare()` and assign values to the
-parameters populated by the Apache ADBC client. The shared [implicit-binding
-contract](https://github.com/Seddryck/DubUrl/issues/1940) and [Dapper
-contracts](https://github.com/Seddryck/DubUrl/issues/1941) require additional
-shared ADBC adapter support. Named parameters,
-portable schema inspection, bulk ingestion, and interval scalar conversion are
+Use `?` placeholders and add ADO.NET parameters in order. The shared adapter
+prepares the statement before binding. If you call `Prepare()` explicitly,
+assign values to the parameters populated by the Apache client. Both paths
+support changing the values and executing the command again.
+
+`DatabaseUrl` can bind positional parameters through a template.
+
+```csharp
+using var database = new DatabaseUrl(url);
+const string sql = """select FullName from Customer where CustomerId=$id; format="parameter"$""";
+var name = database.ReadScalarNonNull<string>(sql, new Dictionary<string, object?> { ["id"] = 2 });
+```
+
+Named parameters, portable schema inspection, bulk ingestion, and interval scalar conversion are
 not advertised. GizmoSQL does not return column nullability in the ADBC
 `Columns` metadata collection, so complete portable schema mapping cannot be
 qualified from the available metadata.
 
-The provider loads the pinned native package library directly with the Apache
-importer's process-lifetime ownership, avoiding temporary native library probes.
-It retains a library found through the runtime loader during fallback discovery.
-Shared handling of
-this is tracked in [DubUrl #1942](https://github.com/Seddryck/DubUrl/issues/1942).
+Shared ADBC discovery checks installed drivers before falling back to the
+packaged native asset. It keeps the Go module loaded for the process lifetime.
+Each connection or Arrow session owns a separate driver instance.
 
 The managed Apache C# implementation is tracked in
 [issue #162](https://github.com/Seddryck/DubUrl.Providers/issues/162).
