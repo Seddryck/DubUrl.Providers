@@ -1,3 +1,4 @@
+using DubUrl.Querying.Parametrizing;
 using DubUrl.Querying.Templating;
 using DubUrl.Provider.Sqlite.Schema.Generation;
 using DubUrl.Provider.Sqlite.Sql.Functions;
@@ -28,8 +29,17 @@ namespace DubUrl.Provider.Sqlite.Sql;
 [ReturnCaster<Parser<DateTime>>]
 [ReturnCaster<Parser<TimeSpan>>]
 [ParentLanguage<SqlLanguage>]
-public class SqliteDialect : BaseDialect
+public class SqliteDialect : BaseDialect, IQueryDialect
 {
+    /// <summary>Offline renderer using the native connector's parameter convention.</summary>
+    public static QueryRenderer CreateQueryRenderer()
+        => new(new SqliteDialect(new SqlLanguage(), [], new SqliteRenderer(), [],
+            SqliteTypeMapper.Instance, SqliteFunctionMapper.Instance), new NamedParametrizer());
+
+    public string NullSafeEquals(Func<string> left, Func<string> right) => $"{left()} IS {right()}";
+    public string TestTrue(string condition) => $"({condition} IS TRUE)";
+    public string ProjectBoolean(Func<string> condition) => condition();
+
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS {context.Operand()}",

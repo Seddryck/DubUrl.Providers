@@ -12,7 +12,7 @@ jobs:
     uses: Seddryck/DubUrl.Adomd/.github/workflows/provider-qa.yml@67ffc9676b236eb4e350e8937c5b9ea7fd8377a4
     with:
       adomd-ref: 67ffc9676b236eb4e350e8937c5b9ea7fd8377a4
-      core-ref: 7324197b8032f47a2673e8ac7f82f61eff5afcd5
+      core-ref: 26dd89e84dd714dfc1f8ba19cb7780af9c3ce75f
       bulkcopy-ref: c87e1ffbe7c72472a707bdff66e6b02ce24e1688
       provider-ref: ${{ github.sha }}
       suite: ssastabular

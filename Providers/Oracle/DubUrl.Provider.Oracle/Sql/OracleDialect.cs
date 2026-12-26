@@ -1,3 +1,4 @@
+using DubUrl.Provider.Oracle.Mapping;
 using DubUrl.Querying.Templating;
 using DubUrl.Provider.Oracle.Schema.Generation;
 using DubUrl.Provider.Oracle.Sql.Rendering;
@@ -22,8 +23,17 @@ namespace DubUrl.Provider.Oracle.Sql;
 [Renderer<OracleRenderer>()]
 [ReturnCaster<DateTimeCaster<DateOnly>>]
 [ParentLanguage<SqlLanguage>]
-public class OracleDialect : BaseDialect
+public class OracleDialect : BaseDialect, IQueryDialect
 {
+    /// <summary>Offline renderer using the native connector's parameter convention.</summary>
+    public static QueryRenderer CreateQueryRenderer()
+        => new(new OracleDialect(new SqlLanguage(), [], new OracleRenderer(), [],
+            AnsiTypeMapper.Instance, AnsiFunctionMapper.Instance), new OracleParametrizer());
+
+    public string NullSafeEquals(Func<string> left, Func<string> right) => ProviderPredicateSql.NullSafeEquals(left, right);
+    public string TestTrue(string condition) => $"(CASE WHEN {condition} THEN 1 ELSE 0 END = 1)";
+    public string ProjectBoolean(Func<string> condition) => $"CASE WHEN {condition()} THEN 1 WHEN NOT {condition()} THEN 0 ELSE NULL END";
+
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => ProviderPredicateSql.NullSafeEquals(context),

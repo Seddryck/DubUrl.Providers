@@ -46,7 +46,7 @@ jobs:
     uses: Seddryck/DubUrl.BulkCopy/.github/workflows/candidate-unit.yml@c87e1ffbe7c72472a707bdff66e6b02ce24e1688
     with:
       bulkcopy-ref: c87e1ffbe7c72472a707bdff66e6b02ce24e1688
-      core-ref: 7324197b8032f47a2673e8ac7f82f61eff5afcd5
+      core-ref: 26dd89e84dd714dfc1f8ba19cb7780af9c3ce75f
       provider-ref: ${{ github.sha }}
 
   schema-qa:
