@@ -7,7 +7,8 @@ namespace DubUrl.Provider.MySql.QA.Query;
 public sealed class MySqlProviderTests : ProviderContract
 {
     protected override bool SupportsSchemaDiscovery => true;
-    protected override string ConnectionUrl => "mysql://root:Password12!@localhost/DubUrl";
+    protected override string ConnectionUrl => DatabaseUrl;
+    internal static string DatabaseUrl => "mysql://root:Password12!@localhost/DubUrl";
     protected override string SelectFirstCustomerSql => "select FullName from Customer where CustomerId=1";
     protected override string SelectCustomerByIdSql => "select FullName from Customer where CustomerId=@CustId";
     protected override string SelectCustomerByPositionSql => "select FullName from Customer where CustomerId=?";

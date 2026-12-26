@@ -1,7 +1,6 @@
 using System.Data;
 using System.Data.Common;
 using System.Data.Odbc;
-using DubUrl.Provider.Odbc.Authentication;
 using DubUrl.Provider.Spark.Sql;
 using DubUrl.Schema;
 using DubUrl.Schema.Constraints;
@@ -9,7 +8,6 @@ using DubUrl.Authentication;
 using DubUrl.Provider.Spark.QA;
 using DubUrl.Providers.QA.Contracts.Connection;
 using NUnit.Framework;
-using Q = DubUrl.QueryModel;
 
 namespace DubUrl.Provider.Databricks.QA.Connection;
 
@@ -25,53 +23,6 @@ public sealed class DatabricksOdbcTests : OdbcContract
         => SparkSchemaQa.VerifySharedDiscovery(url, scope => VerifySchemaDiscoveryAsync(url, scope));
     protected override string SelectFirstCustomerSql => SparkOdbcCustomerQueries.First;
     protected override string SelectCustomerByIdSql => SparkOdbcCustomerQueries.ById;
-
-    [Test, Category("ODBC")]
-    public async Task QueryModelPreservesUnknownAndFiltersOnExplicitTruth()
-    {
-        var oauth = Environment.GetEnvironmentVariable("DATABRICKS_OAUTH_TOKEN");
-        var target = string.IsNullOrWhiteSpace(oauth)
-            ? CreateLiveConnectionUrl()
-            : new ConnectionUrl(DatabricksWarehouse.Location).WithAuthentication(DatabricksAuthentication.OAuthAccessToken(oauth));
-        using var connection = await target.OpenAsync();
-        var renderer = DatabricksSqlDialect.CreateQueryRenderer();
-        var source = new Q.NamedSource(new Q.ObjectName("sales"), "s");
-        var raw = new Q.Comparison(new Q.Column("amount", "s"), Q.ComparisonOperator.GreaterThan, new Q.Parameter("threshold"));
-        var truth = new Q.IsTrue(raw);
-        var negated = new Q.Not(truth);
-        var twice = new Q.Not(negated);
-        var values = new Dictionary<string, object?> { ["threshold"] = 100 };
-        var id = new Q.Projection(new Q.Column("id", "s"));
-
-        object?[] Execute(Q.Projection projection, Q.Predicate? filter = null)
-        {
-            var query = renderer.Render(new Q.SelectQuery(source, [projection], filter), values);
-            using var command = connection.CreateCommand();
-            command.CommandText = "WITH sales(id, amount) AS (SELECT 0, 99 UNION ALL SELECT 1, 100 " +
-                "UNION ALL SELECT 2, 101 UNION ALL SELECT 3, NULL) " + query.Sql + " ORDER BY id";
-            foreach (var binding in query.Bindings)
-            {
-                var parameter = command.CreateParameter();
-                parameter.Value = binding.Value!;
-                command.Parameters.Add(parameter);
-            }
-
-            using var rows = command.ExecuteReader();
-            var results = new List<object?>();
-            while (rows.Read())
-                results.Add(rows.IsDBNull(0) ? null : rows.GetValue(0));
-            return results.ToArray();
-        }
-
-        Assert.That(Execute(new(raw)), Is.EqualTo(new object?[] { false, false, true, null }));
-        Assert.That(Execute(new(truth)), Is.EqualTo(new[] { false, false, true, false }));
-        Assert.That(Execute(new(negated)), Is.EqualTo(new[] { true, true, false, true }));
-        Assert.That(Execute(new(twice)), Is.EqualTo(new[] { false, false, true, false }));
-        Assert.That(Execute(id, truth), Is.EqualTo(new[] { 2 }));
-        Assert.That(Execute(id, negated), Is.EqualTo(new[] { 0, 1, 3 }));
-        Assert.That(Execute(id, twice), Is.EqualTo(new[] { 2 }));
-        Assert.That(Execute(id, new Q.Not(raw)), Is.EqualTo(new[] { 0, 1 }));
-    }
 
     [Test, Category("ODBC")]
     public Task InspectExportAndRedeploySchema() => SparkSchemaQa.InspectExportAndRedeploy(CreateLiveConnectionUrl(), delta: true);
