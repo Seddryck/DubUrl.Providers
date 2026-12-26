@@ -23,6 +23,8 @@ jobs:
       - name: Prepare coordinated ingestion candidates
         if: github.event_name == 'pull_request' && github.head_ref == 'refactor/use-extracted-bulkcopy-contracts'
         uses: ./.github/actions/prepare-ingestion-candidates
+      - uses: ./.github/actions/prepare-query-model
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/shared-query-model'
       - name: Prepare Schema QA packages
         shell: pwsh
         run: ./build/Initialize-SchemaQa.ps1
@@ -44,7 +46,7 @@ jobs:
     uses: Seddryck/DubUrl.BulkCopy/.github/workflows/candidate-unit.yml@c87e1ffbe7c72472a707bdff66e6b02ce24e1688
     with:
       bulkcopy-ref: c87e1ffbe7c72472a707bdff66e6b02ce24e1688
-      core-ref: 0857ff72dec095dd960a24da3575a41ef16aabb0
+      core-ref: 5bddcc8dfa572e326dd3ca4a842d4b7d4df221c1
       provider-ref: ${{ github.sha }}
 
   schema-qa:
