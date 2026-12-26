@@ -1,6 +1,7 @@
 using System.Data;
 using System.Data.Common;
 using System.Data.Odbc;
+using DubUrl.Provider.Odbc.Authentication;
 using DubUrl.Provider.Spark.Sql;
 using DubUrl.Schema;
 using DubUrl.Schema.Constraints;
@@ -28,7 +29,11 @@ public sealed class DatabricksOdbcTests : OdbcContract
     [Test, Category("ODBC")]
     public async Task QueryModelPreservesUnknownAndFiltersOnExplicitTruth()
     {
-        using var connection = await CreateLiveConnectionUrl().OpenAsync();
+        var oauth = Environment.GetEnvironmentVariable("DATABRICKS_OAUTH_TOKEN");
+        var target = string.IsNullOrWhiteSpace(oauth)
+            ? CreateLiveConnectionUrl()
+            : new ConnectionUrl(DatabricksWarehouse.Location).WithAuthentication(DatabricksAuthentication.OAuthAccessToken(oauth));
+        using var connection = await target.OpenAsync();
         var renderer = DatabricksSqlDialect.CreateQueryRenderer();
         var source = new Q.NamedSource(new Q.ObjectName("sales"), "s");
         var raw = new Q.Comparison(new Q.Column("amount", "s"), Q.ComparisonOperator.GreaterThan, new Q.Parameter("threshold"));

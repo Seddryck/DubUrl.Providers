@@ -14,7 +14,7 @@ if [[ "${1:-}" == "--oauth" ]]; then
     echo "::error::Configure DATABRICKS_OAUTH_TOKEN with a current Databricks user OAuth access token."
     exit 1
   fi
-  test_options+=(--filter 'FullyQualifiedName~DatabricksOAuthLiveTests|FullyQualifiedName~DatabricksOdbcTests.OpenFreeEditionWarehouse')
+  test_options+=(--filter 'FullyQualifiedName~DatabricksOAuthLiveTests|FullyQualifiedName~DatabricksOdbcTests.OpenFreeEditionWarehouse|FullyQualifiedName~QueryModelPreservesUnknownAndFiltersOnExplicitTruth')
 fi
 
 status=0
