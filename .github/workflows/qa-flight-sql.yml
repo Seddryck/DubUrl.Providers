@@ -37,6 +37,8 @@ jobs:
       - name: Prepare coordinated ingestion candidates
         if: github.event_name == 'pull_request' && github.head_ref == 'refactor/use-extracted-bulkcopy-contracts'
         uses: ./.github/actions/prepare-ingestion-candidates
+      - uses: ./.github/actions/prepare-query-model
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/shared-query-model'
       - name: Run plaintext and verified TLS QA
         shell: pwsh
         run: ./Providers/FlightSql/DubUrl.Provider.FlightSql.QA/infrastructure/run-qa.ps1 -Framework ${{ matrix.framework }}
