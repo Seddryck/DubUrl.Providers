@@ -6,6 +6,18 @@ All seven preserve parentheses, use fractional division and return null for a ze
 
 Text matching uses literal substring operations. It does not interpret %, _, !, quotes or brackets as SQL patterns. Ignore-case comparisons fold both operands using the database's LOWER. Use ASCII for identical casing behavior across all engines. Trimming covers spaces, tabs and line breaks. Length includes trailing spaces. SQL Server uses a sentinel with LEN and MySQL uses CHAR_LENGTH. Unicode counting follows the column's character model. Oracle represents empty strings as null.
 
+The live contract checks the length of one supplementary character followed by a space. The native length function determines whether the character uses one or two units. No dialect counts user-perceived grapheme clusters.
+
+| Engine | Length behavior | Empty text |
+|---|---|---|
+| SQL Server | LEN with a sentinel includes trailing spaces. Supplementary-character collations count a surrogate pair once. Other collations count two units. | Zero length |
+| PostgreSQL | LENGTH counts characters in the database encoding. | Zero length |
+| SQLite | LENGTH counts Unicode code points up to the first embedded NUL. | Zero length |
+| DuckDB | LENGTH counts Unicode code points. | Zero length |
+| MySQL | CHAR_LENGTH counts characters. Use utf8mb4 for supplementary characters. | Zero length |
+| Databricks | LENGTH counts characters in a string. | Zero length |
+| Oracle | LENGTH follows the input character set. National character data can count two units for a surrogate pair. | Null |
+
 ## Conversions
 
 | Input | Targets | Notes |
@@ -19,4 +31,4 @@ Text matching uses literal substring operations. It does not interpret %, _, !, 
 
 Date, time and local date-time extraction returns numeric components. Seconds exclude fractions. SQL Server can extract the local components of a datetimeoffset. The other dialects reject offset-aware extraction because the original offset is not guaranteed to survive storage. Oracle and Databricks reject the time-only type. MySQL uses its native TRIM before numeric conversion to avoid a fractional truncation in CAST of an ICU REGEXP_REPLACE result.
 
-The QA suite checks projections and filters over inline rows. It covers binding order, nulls, invalid dates, grouping, zero denominators, literal wildcards, leap day, signed integer overflow and conversion failure. Dialects without an implementation fail explicitly.
+The QA suite checks projections and filters over inline rows. It covers binding order, nulls, invalid dates, grouping, zero denominators, literal wildcards, leap day, all six components at 23:59:58.900 on December 31, signed integer bounds and truncation in both directions. The SQL Server fixture also verifies that a local leap day survives a UTC date boundary. Dialects without an implementation fail explicitly.

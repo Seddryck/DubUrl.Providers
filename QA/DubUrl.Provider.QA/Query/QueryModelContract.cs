@@ -13,6 +13,7 @@ namespace DubUrl.Providers.QA.Contracts.Query;
 public abstract class QueryModelContract
 {
     protected abstract ConnectionUrl CreateLiveConnectionUrl(ConnectionUrlFactory factory);
+    protected virtual string YearEndTimestamp => "TIMESTAMP '2024-12-31 23:59:58.900'";
     protected virtual string FromClause => string.Empty;
 
     [OneTimeSetUp]
@@ -177,6 +178,67 @@ public abstract class QueryModelContract
         Assert.That(await Project(empty), Is.EqualTo(expected));
     }
 
+    [Test]
+    public async Task RepeatedParametersAtIntegerBoundaries()
+    {
+        var difference = new Q.Arithmetic(Amount, Q.ArithmeticOperator.Subtract, new Q.Parameter("threshold"));
+        var result = new Q.Arithmetic(difference, Q.ArithmeticOperator.Add, Q.Literal.From(int.MaxValue - 1));
+        var keep = new Q.Comparison(result, Q.ComparisonOperator.GreaterThanOrEqual, Q.Literal.From(int.MaxValue - 1));
+        Assert.That(await Execute(result, keep), Is.EqualTo(new[] { int.MaxValue - 1, int.MaxValue }));
+        Assert.That(await Filter(keep), Is.EqualTo(new[] { 1, 2 }));
+    }
+
+    [Test]
+    public async Task TextColumnsSupportCaseTransformsAndLiteralSearch()
+    {
+        var label = new Q.Column("label", "s");
+        var starts = new Q.TextMatch(label, Q.TextMatchOperator.StartsWith, Q.Literal.From("Ab"));
+        Assert.That(await Filter(starts), Is.EqualTo(new[] { 0 }));
+        var upper = new Q.Call(Q.Function.Upper, label);
+        var lower = new Q.Call(Q.Function.Lower, upper);
+        var contains = new Q.TextMatch(lower, Q.TextMatchOperator.Contains, Q.Literal.From("abc"));
+        Assert.That(await Filter(contains), Is.EqualTo(new[] { 0, 1 }));
+        var blank = new Q.Call(Q.Function.Trim, Q.Literal.From(" \t\r\n "));
+        var length = new Q.Call(Q.Function.Length, blank);
+        Assert.That(await Execute(length, null), Is.EqualTo(EmptyTextIsNull ? new decimal?[4] : new decimal?[4] { 0, 0, 0, 0 }));
+    }
+
+    [Test]
+    public async Task SupplementaryCharacterLengthIncludesTrailingSpace()
+    {
+        var text = Q.Literal.From("\U0001F642 ");
+        var lengths = await Execute(new Q.Call(Q.Function.Length, text), null);
+        // Some collations count UTF-16 code units instead of Unicode scalar values.
+        Assert.That(lengths, Has.All.EqualTo(lengths[0]));
+        Assert.That(lengths[0], Is.EqualTo(2).Or.EqualTo(3));
+    }
+
+    [Test]
+    public async Task YearEndTimestampDiscardsFractionalSecondsAndPropagatesNull()
+    {
+        var timestamp = new Q.Column("stamp", "s");
+        var parts = new[] { Q.DatePart.Year, Q.DatePart.Month, Q.DatePart.Day, Q.DatePart.Hour, Q.DatePart.Minute, Q.DatePart.Second };
+        int[] expected = [2024, 12, 31, 23, 59, 58];
+        for (var i = 0; i < parts.Length; i++)
+        {
+            var part = new Q.Extract(timestamp, parts[i]);
+            Assert.That(await Execute(part, null), Is.EqualTo(new decimal?[] { expected[i], null, null, null }), parts[i].ToString());
+        }
+        var keep = new Q.Comparison(new Q.Extract(timestamp, Q.DatePart.Second), Q.ComparisonOperator.Equal, Q.Literal.From(58));
+        Assert.That(await Filter(keep), Is.EqualTo(new[] { 0 }));
+    }
+
+    [Test]
+    public async Task DecimalConversionTruncatesTowardZeroAndPreservesNull()
+    {
+        var input = new Q.Conditional(new Q.NullTest(Amount), new Q.Literal(typeof(string), null),
+            new Q.Conditional(Raw, Q.Literal.From("12.99"), Q.Literal.From("-12.99")));
+        var number = new Q.ScalarConversion(input, Q.ScalarType.Text, Q.ScalarType.Decimal);
+        var integer = new Q.ScalarConversion(number, Q.ScalarType.Decimal, Q.ScalarType.Integer);
+        Assert.That(await Execute(integer, null), Is.EqualTo(new decimal?[] { -12, -12, 12, null }));
+        Assert.That(await Filter(new Q.NullTest(number)), Is.EqualTo(new[] { 3 }));
+    }
+
     protected virtual bool EmptyTextIsNull => false;
 
     [Test]
@@ -203,7 +265,7 @@ public abstract class QueryModelContract
 
     private Task<decimal?[]> Filter(Q.Predicate predicate) => Execute(Id, predicate);
 
-    private async Task<decimal?[]> Execute(Q.Expression projection, Q.Predicate? filter)
+    protected async Task<decimal?[]> Execute(Q.Expression projection, Q.Predicate? filter)
     {
         var dialect = (IQueryDialect)_url.Dialect;
         var renderer = new QueryRenderer(dialect, _url.Parametrizer);
@@ -215,11 +277,11 @@ public abstract class QueryModelContract
         using var command = connection.CreateCommand();
         string Quote(string name) => dialect.Renderer.Render(name, "identity");
         command.CommandText = $"""
-            WITH {Quote("sales")}({Quote("id")}, {Quote("amount")}) AS (
-                SELECT 0, 99{FromClause} UNION ALL
-                SELECT 1, 100{FromClause} UNION ALL
-                SELECT 2, 101{FromClause} UNION ALL
-                SELECT 3, NULL{FromClause}
+            WITH {Quote("sales")}({Quote("id")}, {Quote("amount")}, {Quote("label")}, {Quote("stamp")}) AS (
+                SELECT 0, 99, 'Abc', {YearEndTimestamp}{FromClause} UNION ALL
+                SELECT 1, 100, 'aBC', NULL{FromClause} UNION ALL
+                SELECT 2, 101, 'xyz', NULL{FromClause} UNION ALL
+                SELECT 3, NULL, NULL, NULL{FromClause}
             )
             {query.Sql} ORDER BY {Quote("id")}
             """;
@@ -231,6 +293,7 @@ public abstract class QueryModelContract
             {
                 { Value: string text } => new DubUrlParameterStringUnicodeSized(name, Math.Max(1, text.Length), text),
                 { Value: null, LiteralType: var type } when type == typeof(string) => new DubUrlParameterStringUnicodeSized(name, 1, null),
+                { Value: DateTimeOffset instant } => new DubUrlParameterDateTimeOffset(name, instant),
                 { Value: int value } => new DubUrlParameterInt(name, value),
                 { Value: null } => new DubUrlParameterInt(name, null),
                 _ => throw new AssertionException($"Unexpected binding type at {name}."),
