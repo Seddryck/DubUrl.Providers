@@ -1,3 +1,4 @@
+using DubUrl.Querying.Parametrizing;
 using DubUrl.Querying.Templating;
 using DubUrl.Provider.SqlServer.Schema.Generation;
 using DubUrl.Provider.SqlServer.Sql.Functions;
@@ -26,8 +27,23 @@ namespace DubUrl.Provider.SqlServer.Sql;
 [ReturnCaster<DateTimeCaster<DateOnly>>]
 [ReturnCaster<TimeSpanCaster<TimeOnly>>]
 [ParentLanguage<SqlLanguage>]
-public class TSqlDialect : BaseDialect
+public class TSqlDialect : BaseDialect, IQueryDialect
 {
+    /// <summary>Offline renderer using the native connector's parameter convention.</summary>
+    public static QueryRenderer CreateQueryRenderer()
+        => new(new TSqlDialect(new SqlLanguage(), [], new TSqlRenderer(), [],
+            TSqlTypeMapper.Instance, TSqlFunctionMapper.Instance), new NamedParametrizer());
+
+    public string NullSafeEquals(Func<string> left, Func<string> right)
+        => ServerVersion is { Major: >= 16 }
+            ? $"{left()} IS NOT DISTINCT FROM {right()}"
+            : ProviderPredicateSql.NullSafeEquals(left, right);
+
+    public string TestTrue(string condition) => $"(CASE WHEN {condition} THEN 1 ELSE 0 END = 1)";
+
+    public string ProjectBoolean(Func<string> condition)
+        => $"CAST(CASE WHEN {condition()} THEN 1 WHEN NOT {condition()} THEN 0 ELSE NULL END AS bit)";
+
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => ServerVersion is { Major: >= 16 } ? $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}" : ProviderPredicateSql.NullSafeEquals(context),

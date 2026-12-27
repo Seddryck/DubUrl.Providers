@@ -41,6 +41,8 @@ jobs:
       - name: Prepare coordinated ingestion candidates
         if: github.event_name == 'pull_request' && github.head_ref == 'refactor/use-extracted-bulkcopy-contracts'
         uses: ./.github/actions/prepare-ingestion-candidates
+      - uses: ./.github/actions/prepare-query-model
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/shared-query-model'
       - name: Prepare Schema QA packages
         shell: pwsh
         run: ./build/Initialize-SchemaQa.ps1

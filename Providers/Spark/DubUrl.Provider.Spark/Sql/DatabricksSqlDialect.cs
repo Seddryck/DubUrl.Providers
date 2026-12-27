@@ -1,3 +1,4 @@
+using DubUrl.Querying.Parametrizing;
 using DubUrl.Querying.Templating;
 using DubUrl.Provider.Shared;
 using System.Text;
@@ -15,8 +16,17 @@ namespace DubUrl.Provider.Spark.Sql;
 [Renderer<SparkSqlRenderer>]
 [ReturnCaster<DateTimeCaster<DateOnly>>]
 [ParentLanguage<SqlLanguage>]
-public sealed class DatabricksSqlDialect : SparkSqlDialect
+public sealed class DatabricksSqlDialect : SparkSqlDialect, IQueryDialect
 {
+    /// <summary>Offline renderer using Databricks ODBC positional parameters.</summary>
+    public static QueryRenderer CreateQueryRenderer()
+        => new(new DatabricksSqlDialect(new SqlLanguage(), [], new SparkSqlRenderer(), [],
+            SparkTypeMapper.Instance, AnsiFunctionMapper.Instance), new PositionalParametrizer());
+
+    public string NullSafeEquals(Func<string> left, Func<string> right) => $"{left()} <=> {right()}";
+    public string TestTrue(string condition) => $"({condition} IS TRUE)";
+    public string ProjectBoolean(Func<string> condition) => condition();
+
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.WithinLast => ProviderPredicateSql.Window(context, unit =>

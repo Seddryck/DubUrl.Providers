@@ -16,6 +16,14 @@ For SQL Server, a table-level `Hierarchy` generates a unique `hierarchyid` colum
 
 The shared live fixtures are in QA/DubUrl.Provider.QA. Their four namespaces are Schema, Connection, BulkCopy, and Query under DubUrl.Providers.QA.Contracts. Concrete fixtures supply their real driver, SQL, and expected behavior. Engine regressions live in Specific subfolders.
 
+[QueryModelContract](QA/DubUrl.Provider.QA/Query/QueryModelContract.cs) runs the same ten live tests for SQL Server, PostgreSQL, SQLite, DuckDB, MySQL, Databricks SQL and Oracle. Each fixture renders QueryModel expressions with the provider's dialect and executes them with its driver. Four rows in a statement-local CTE cover values below, at and above the threshold, plus NULL. The tests check projections, filters, negation, null-safe equality and parameter order.
+
+Run the contract alone with the `QueryModel` category. For example, SQLite needs no server.
+
+    dotnet test Providers/Sqlite/DubUrl.Provider.Sqlite.QA -c Release --filter "TestCategory=QueryModel"
+
+Use the same filter with the other provider QA projects. SQL Server and MySQL accept `DUBURL_MSSQLSERVER_QA_URL` and `DUBURL_MYSQL_QA_URL` to override their local defaults for these tests. PostgreSQL and Oracle use their usual `DUBURL_POSTGRESQL_QA_URL` and `DUBURL_ORACLE_QA_URL` settings. Databricks uses the [warehouse fixture](Providers/Spark/DubUrl.Provider.Databricks.QA/infrastructure/README.md).
+
 Run the embedded schema suites with:
 
     ./QA/Schema/run.ps1 -Database Sqlite

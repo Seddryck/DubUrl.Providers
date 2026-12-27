@@ -1,3 +1,4 @@
+using DubUrl.Querying.Parametrizing;
 using DubUrl.Querying.Templating;
 using DubUrl.Provider.MySql.Schema.Generation;
 using DubUrl.Provider.MySql.Sql.Functions;
@@ -25,8 +26,17 @@ namespace DubUrl.Provider.MySql.Sql;
 [ReturnCaster<DateTimeCaster<DateOnly>>]
 [ReturnCaster<TimeSpanCaster<TimeOnly>>]
 [ParentLanguage<SqlLanguage>]
-public class MySqlDialect : BaseDialect
+public class MySqlDialect : BaseDialect, IQueryDialect
 {
+    /// <summary>Offline renderer using the native connector's parameter convention.</summary>
+    public static QueryRenderer CreateQueryRenderer()
+        => new(new MySqlDialect(new SqlLanguage(), [], new MySqlRenderer(), [],
+            MySqlTypeMapper.Instance, MySqlFunctionMapper.Instance), new NamedParametrizer());
+
+    public string NullSafeEquals(Func<string> left, Func<string> right) => $"{left()} <=> {right()}";
+    public string TestTrue(string condition) => $"({condition} IS TRUE)";
+    public string ProjectBoolean(Func<string> condition) => condition();
+
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} <=> {context.Operand()}",

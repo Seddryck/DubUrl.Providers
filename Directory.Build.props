@@ -24,7 +24,7 @@
 	<PropertyGroup>
 		<!-- Local project versions must satisfy the extracted Schema dependency baseline. -->
         <Version Condition="'$(Version)' == ''">0.60.0</Version>
-        <DubUrlVersion Condition="'$(DubUrlVersion)' == ''">0.94.0</DubUrlVersion>
+        <DubUrlVersion Condition="'$(DubUrlVersion)' == ''">0.95.0</DubUrlVersion>
         <DubUrlAdomdVersion Condition="'$(DubUrlAdomdVersion)' == '' And '$(QA_CORE_VERSION)' != ''">$(QA_CORE_VERSION)</DubUrlAdomdVersion>
         <DubUrlAdomdVersion Condition="'$(DubUrlAdomdVersion)' == ''">0.90.0</DubUrlAdomdVersion>
         <DubUrlOleDbVersion Condition="'$(DubUrlOleDbVersion)' == '' And '$(QA_CORE_VERSION)' != ''">$(QA_CORE_VERSION)</DubUrlOleDbVersion>
@@ -41,13 +41,13 @@
 		<PackageProjectUrl>https://seddryck.github.io/DubUrl</PackageProjectUrl>
 		<RepositoryType>git</RepositoryType>
 		<RequireLicenseAcceptance>false</RequireLicenseAcceptance>
-		<PackageIcon>icon\DubUrl-icon-128.png</PackageIcon>
+		<PackageIcon>icon/DubUrl-icon-128.png</PackageIcon>
 		<SymbolPackageFormat Condition=" '$(DebugType)' != 'embedded' ">snupkg</SymbolPackageFormat>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<None Include="$(MSBuildThisFileDirectory)misc\icon\DubUrl-icon-128.png" Pack="true" PackagePath="icon\" />
+		<None Include="$(MSBuildThisFileDirectory)misc/icon/DubUrl-icon-128.png" Pack="true" PackagePath="icon/" />
 		<None Include="$(MSBuildThisFileDirectory)README.md">
 			<Pack>True</Pack>
 			<PackagePath>\</PackagePath>

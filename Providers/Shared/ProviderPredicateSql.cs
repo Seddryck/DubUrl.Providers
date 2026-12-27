@@ -8,11 +8,11 @@ namespace DubUrl.Provider.Shared;
 internal static class ProviderPredicateSql
 {
     internal static string NullSafeEquals(SqlPredicateContext context)
-    {
-        var column = context.Column;
-        return $"({column} IS NOT NULL AND {context.Operand()} IS NOT NULL AND {column} = {context.Operand()}) OR "
-            + $"({column} IS NULL AND {context.Operand()} IS NULL)";
-    }
+        => NullSafeEquals(() => context.Column, context.Operand);
+
+    internal static string NullSafeEquals(Func<string> left, Func<string> right)
+        => $"({left()} IS NOT NULL AND {right()} IS NOT NULL AND {left()} = {right()}) OR "
+            + $"({left()} IS NULL AND {right()} IS NULL)";
 
     internal static string PostgreSqlJsonPathExists(SqlPredicateContext context)
         => $"COALESCE(jsonb_path_exists({context.Column}, CAST({context.Bind("strict " + context.Predicate.Value)} AS jsonpath), '{{}}', true), false)";

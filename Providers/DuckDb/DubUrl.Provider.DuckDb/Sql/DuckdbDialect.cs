@@ -1,3 +1,4 @@
+using DubUrl.Querying.Parametrizing;
 using DubUrl.Querying.Templating;
 using DubUrl.Provider.DuckDb.Schema.Generation;
 using DubUrl.Provider.DuckDb.Sql.Functions;
@@ -26,8 +27,17 @@ namespace DubUrl.Provider.DuckDb.Sql;
 [ReturnCaster<Converter<DateTime>>]
 [ReturnCaster<Converter<TimeSpan>>]
 [ParentLanguage<SqlLanguage>]
-public class DuckDbDialect : BaseDialect
+public class DuckDbDialect : BaseDialect, IQueryDialect
 {
+    /// <summary>Offline renderer using the native connector's parameter convention.</summary>
+    public static QueryRenderer CreateQueryRenderer()
+        => new(new DuckDbDialect(new SqlLanguage(), [], new DuckDBRenderer(), [],
+            DuckDbTypeMapper.Instance, DuckDbFunctionMapper.Instance), new PositionalParametrizer());
+
+    public string NullSafeEquals(Func<string> left, Func<string> right) => $"{left()} IS NOT DISTINCT FROM {right()}";
+    public string TestTrue(string condition) => $"({condition} IS TRUE)";
+    public string ProjectBoolean(Func<string> condition) => condition();
+
     public override string RenderPredicate(SqlPredicateContext context) => context.Predicate.Kind switch
     {
         SqlPredicateKind.NullSafeEquals => $"{context.Column} IS NOT DISTINCT FROM {context.Operand()}",
