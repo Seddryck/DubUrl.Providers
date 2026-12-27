@@ -7,6 +7,6 @@ runs:
       with:
         dotnet-version: 10.0.401
     - uses: Seddryck/DubUrl.QueryModel/.github/actions/prepare-query-model@2376e0fd2014632f0c8b24a8797d10f3e210112e
-    - uses: Seddryck/DubUrl/.github/actions/prepare-core-candidate@924e9734fcededa21ea5004b038502bd568910ae
+    - uses: Seddryck/DubUrl/.github/actions/prepare-core-candidate@ad1e188738689a56b144eb45e9fbe991c9be7375
       with:
         version: 0.96.0

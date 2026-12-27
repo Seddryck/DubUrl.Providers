@@ -179,6 +179,16 @@ public abstract class QueryModelContract
     }
 
     [Test]
+    public async Task DecimalThresholdsCompareNumericallyAgainstComputedValues()
+    {
+        var half = new Q.Arithmetic(Amount, Q.ArithmeticOperator.Divide, Q.Literal.From(2));
+        var keep = new Q.Comparison(half, Q.ComparisonOperator.GreaterThan, new Q.Parameter("minimum"));
+        Assert.That(await Filter(keep), Is.EqualTo(new[] { 1, 2 }));
+        var below = new Q.Comparison(half, Q.ComparisonOperator.LessThan, Q.Literal.From(49.75m));
+        Assert.That(await Project(below), Is.EqualTo(new bool?[] { true, false, false, null }));
+    }
+
+    [Test]
     public async Task RepeatedParametersAtIntegerBoundaries()
     {
         var difference = new Q.Arithmetic(Amount, Q.ArithmeticOperator.Subtract, new Q.Parameter("threshold"));
@@ -271,7 +281,7 @@ public abstract class QueryModelContract
         var renderer = new QueryRenderer(dialect, _url.Parametrizer);
         var source = new Q.NamedSource(new Q.ObjectName("sales"), "s");
         var query = renderer.Render(new Q.SelectQuery(source, [new(projection)], filter),
-            new Dictionary<string, object?> { ["threshold"] = 100 });
+            new Dictionary<string, object?> { ["threshold"] = 100, ["minimum"] = 49.75m });
 
         using var connection = await _url.OpenAsync();
         using var command = connection.CreateCommand();
@@ -294,6 +304,7 @@ public abstract class QueryModelContract
                 { Value: string text } => new DubUrlParameterStringUnicodeSized(name, Math.Max(1, text.Length), text),
                 { Value: null, LiteralType: var type } when type == typeof(string) => new DubUrlParameterStringUnicodeSized(name, 1, null),
                 { Value: DateTimeOffset instant } => new DubUrlParameterDateTimeOffset(name, instant),
+                { Value: decimal number } => new DubUrlParameterDecimal(name, 12, 2, number),
                 { Value: int value } => new DubUrlParameterInt(name, value),
                 { Value: null } => new DubUrlParameterInt(name, null),
                 _ => throw new AssertionException($"Unexpected binding type at {name}."),

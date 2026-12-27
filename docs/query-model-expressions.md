@@ -2,7 +2,7 @@
 
 The SQL Server, PostgreSQL, SQLite, DuckDB, MySQL, Databricks and Oracle dialects implement IQueryExpressionDialect. The tests in [QueryModelContract](../QA/DubUrl.Provider.QA/Query/QueryModelContract.cs) build the same trees for each engine. They need no Expressif package. Run a provider's QA project with the TestCategory=QueryModel filter after configuring its normal live connection.
 
-All seven preserve parentheses, use fractional division and return null for a zero divisor. Precision and overflow follow the engine type. SQLite uses REAL for division. Bind a string with its actual size or an inferred template size. A zero parameter size can truncate it in SQLite.
+All seven preserve parentheses, use fractional division and return null for a zero divisor. Precision and overflow follow the engine type. SQLite uses REAL for division. Microsoft.Data.Sqlite binds decimals as text. The SQLite renderer wraps decimal placeholders in CAST(... AS NUMERIC) so comparisons with computed values use numeric ordering. Bind a string with its actual size or an inferred template size. A zero parameter size can truncate it in SQLite.
 
 Text matching uses literal substring operations. It does not interpret %, _, !, quotes or brackets as SQL patterns. Ignore-case comparisons fold both operands using the database's LOWER. Use ASCII for identical casing behavior across all engines. Trimming covers spaces, tabs and line breaks. Length includes trailing spaces. SQL Server uses a sentinel with LEN and MySQL uses CHAR_LENGTH. Unicode counting follows the column's character model. Oracle represents empty strings as null.
 

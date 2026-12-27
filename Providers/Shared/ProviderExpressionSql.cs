@@ -8,6 +8,13 @@ internal enum QueryEngine { SqlServer, PostgreSql, Sqlite, DuckDb, MySql, Databr
 /// <summary>Render operands lazily. Positional parameters need a separate binding at each occurrence.</summary>
 internal sealed partial class ProviderExpressionSql(QueryEngine engine) : IQueryExpressionSql
 {
+    // Microsoft.Data.Sqlite binds Decimal as TEXT. A computed expression has no
+    // column affinity to convert it before a comparison, so type the parameter.
+    public string Placeholder(string placeholder, Type? valueType)
+        => engine == QueryEngine.Sqlite && valueType == typeof(decimal)
+            ? $"CAST({placeholder} AS NUMERIC)"
+            : placeholder;
+
     public string Divide(Func<string> left, Func<string> right) => engine switch
     {
         QueryEngine.Sqlite => $"(CAST({left()} AS REAL) / NULLIF({right()}, 0))",
