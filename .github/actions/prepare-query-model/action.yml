@@ -1,11 +1,12 @@
 name: Prepare QueryModel dependencies
-description: Test the providers against the pinned Core changes in DubUrl PR 1957.
+description: Test the providers against DubUrl.QueryModel PR 25 and DubUrl PR 1965.
 runs:
   using: composite
   steps:
     - uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 10.0.401
-    - uses: Seddryck/DubUrl/.github/actions/prepare-core-candidate@26dd89e84dd714dfc1f8ba19cb7780af9c3ce75f
+    - uses: Seddryck/DubUrl.QueryModel/.github/actions/prepare-query-model@2376e0fd2014632f0c8b24a8797d10f3e210112e
+    - uses: Seddryck/DubUrl/.github/actions/prepare-core-candidate@f89c5dda08f1e65ebeccdcdf7667708fbd6a0c3b
       with:
-        version: 0.95.0
+        version: 0.96.0

@@ -26,8 +26,10 @@ namespace DubUrl.Provider.PostgreSql.Sql;
 [ReturnCaster<DateTimeCaster<DateOnly>>]
 [ReturnCaster<TimeSpanCaster<TimeOnly>>]
 [ParentLanguage<SqlLanguage>]
-public class PgsqlDialect : BaseDialect, IQueryDialect
+public class PgsqlDialect : BaseDialect, IQueryExpressionDialect
 {
+    IQueryExpressionSql IQueryExpressionDialect.Expressions { get; } = new ProviderExpressionSql(QueryEngine.PostgreSql);
+
     /// <summary>Offline renderer using the native connector's parameter convention.</summary>
     public static QueryRenderer CreateQueryRenderer()
         => new(new PgsqlDialect(new SqlLanguage(), [], new PgsqlRenderer(), [],

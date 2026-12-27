@@ -26,8 +26,10 @@ namespace DubUrl.Provider.MySql.Sql;
 [ReturnCaster<DateTimeCaster<DateOnly>>]
 [ReturnCaster<TimeSpanCaster<TimeOnly>>]
 [ParentLanguage<SqlLanguage>]
-public class MySqlDialect : BaseDialect, IQueryDialect
+public class MySqlDialect : BaseDialect, IQueryExpressionDialect
 {
+    IQueryExpressionSql IQueryExpressionDialect.Expressions { get; } = new ProviderExpressionSql(QueryEngine.MySql);
+
     /// <summary>Offline renderer using the native connector's parameter convention.</summary>
     public static QueryRenderer CreateQueryRenderer()
         => new(new MySqlDialect(new SqlLanguage(), [], new MySqlRenderer(), [],

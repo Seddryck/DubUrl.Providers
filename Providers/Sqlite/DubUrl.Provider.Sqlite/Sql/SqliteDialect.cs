@@ -29,8 +29,10 @@ namespace DubUrl.Provider.Sqlite.Sql;
 [ReturnCaster<Parser<DateTime>>]
 [ReturnCaster<Parser<TimeSpan>>]
 [ParentLanguage<SqlLanguage>]
-public class SqliteDialect : BaseDialect, IQueryDialect
+public class SqliteDialect : BaseDialect, IQueryExpressionDialect
 {
+    IQueryExpressionSql IQueryExpressionDialect.Expressions { get; } = new ProviderExpressionSql(QueryEngine.Sqlite);
+
     /// <summary>Offline renderer using the native connector's parameter convention.</summary>
     public static QueryRenderer CreateQueryRenderer()
         => new(new SqliteDialect(new SqlLanguage(), [], new SqliteRenderer(), [],

@@ -27,8 +27,10 @@ namespace DubUrl.Provider.DuckDb.Sql;
 [ReturnCaster<Converter<DateTime>>]
 [ReturnCaster<Converter<TimeSpan>>]
 [ParentLanguage<SqlLanguage>]
-public class DuckDbDialect : BaseDialect, IQueryDialect
+public class DuckDbDialect : BaseDialect, IQueryExpressionDialect
 {
+    IQueryExpressionSql IQueryExpressionDialect.Expressions { get; } = new ProviderExpressionSql(QueryEngine.DuckDb);
+
     /// <summary>Offline renderer using the native connector's parameter convention.</summary>
     public static QueryRenderer CreateQueryRenderer()
         => new(new DuckDbDialect(new SqlLanguage(), [], new DuckDBRenderer(), [],

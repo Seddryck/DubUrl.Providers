@@ -77,6 +77,117 @@ public abstract class QueryModelContract
         Assert.That(await Project(Raw, filter), Is.EqualTo(new[] { false, true }));
     }
 
+    [Test]
+    public async Task FractionalDivisionAndZeroDivisors()
+    {
+        var two = Q.Literal.From(2);
+        var half = new Q.Arithmetic(Amount, Q.ArithmeticOperator.Divide, two);
+        Assert.That(await Execute(half, null), Is.EqualTo(new decimal?[] { 49.5m, 50m, 50.5m, null }));
+        var denominator = new Q.Arithmetic(Amount, Q.ArithmeticOperator.Subtract, new Q.Parameter("threshold"));
+        var ratio = new Q.Arithmetic(two, Q.ArithmeticOperator.Divide, denominator);
+        Assert.That(await Execute(ratio, null), Is.EqualTo(new decimal?[] { -2, null, 2, null }));
+    }
+
+    [Test]
+    public async Task ArithmeticPreservesGroupingAndFilterBindings()
+    {
+        var sum = new Q.Arithmetic(Amount, Q.ArithmeticOperator.Add, Q.Literal.From(5));
+        var product = new Q.Arithmetic(sum, Q.ArithmeticOperator.Multiply, Q.Literal.From(2));
+        var keep = new Q.Comparison(product, Q.ComparisonOperator.GreaterThan, Q.Literal.From(208));
+        Assert.That(await Execute(product, keep), Is.EqualTo(new decimal?[] { 210, 212 }));
+        var minus = Q.ArithmeticOperator.Subtract;
+        var left = new Q.Arithmetic(new Q.Arithmetic(Amount, minus, Id), minus, Q.Literal.From(1));
+        var right = new Q.Arithmetic(Amount, minus, new Q.Arithmetic(Id, minus, Q.Literal.From(1)));
+        Assert.That(await Execute(new Q.Arithmetic(right, minus, left), null),
+            Is.EqualTo(new decimal?[] { 2, 2, 2, null }));
+    }
+
+    [Test]
+    public async Task TrimAndLengthPreserveTrailingSpacesAndNulls()
+    {
+        var original = new Q.Conditional(new Q.NullTest(Amount), new Q.Literal(typeof(string), null), Q.Literal.From("\tAb  "));
+        var trimmed = new Q.Call(Q.Function.Trim, original);
+        var length = new Q.Call(Q.Function.Length, trimmed);
+        var raw = new Q.Call(Q.Function.Length, original);
+        Assert.That(await Execute(raw, null), Is.EqualTo(new decimal?[] { 5, 5, 5, null }));
+        var keep = new Q.Comparison(length, Q.ComparisonOperator.Equal, Q.Literal.From(2));
+        Assert.That(await Execute(length, keep), Is.EqualTo(new decimal?[] { 2, 2, 2 }));
+    }
+
+    [Test]
+    public async Task SearchValuesAreLiteralEvenInComputedText()
+    {
+        const string needle = "50%_![x]'";
+        var raw = new Q.Conditional(Raw, Q.Literal.From(" Ab" + needle + "z "), Q.Literal.From("Ab50abc!xz"));
+        var trimmed = new Q.Call(Q.Function.Trim, raw);
+        var search = new Q.TextMatch(trimmed, Q.TextMatchOperator.Contains, Q.Literal.From(needle));
+        Assert.That(await Project(search), Is.EqualTo(new bool?[] { false, false, true, false }));
+        Assert.That(await Filter(new Q.Not(search)), Is.EqualTo(new[] { 0, 1, 3 }));
+        var start = new Q.TextMatch(trimmed, Q.TextMatchOperator.StartsWith, Q.Literal.From("aB"), Q.TextComparison.IgnoreCase);
+        var end = new Q.TextMatch(trimmed, Q.TextMatchOperator.EndsWith, Q.Literal.From(needle + "z"));
+        Assert.That(await Filter(new Q.Logical(start, Q.LogicalOperator.And, end)), Is.EqualTo(new[] { 2 }));
+        Assert.That(await Filter(new Q.TextMatch(trimmed, Q.TextMatchOperator.StartsWith, Q.Literal.From("aB"))), Is.Empty);
+    }
+
+    [Test]
+    public async Task CalendarAndClockPartsUseTheSuppliedTimestamp()
+    {
+        var date = new Q.ScalarConversion(Q.Literal.From("2024-02-29T23:59:58"), Q.ScalarType.Text, Q.ScalarType.DateTime);
+        var parts = new[] { Q.DatePart.Year, Q.DatePart.Month, Q.DatePart.Day, Q.DatePart.Hour, Q.DatePart.Minute, Q.DatePart.Second };
+        int[] expected = [2024, 2, 29, 23, 59, 58];
+        var comparisons = parts.Select((part, i) => (Q.Predicate)new Q.Comparison(
+            new Q.Extract(date, part), Q.ComparisonOperator.Equal, Q.Literal.From(expected[i])));
+        var all = comparisons.Aggregate((a, b) => new Q.Logical(a, Q.LogicalOperator.And, b));
+        Assert.That(await Execute(new Q.Extract(date, Q.DatePart.Day), all), Is.EqualTo(new[] { 29, 29, 29, 29 }));
+        var midnight = new Q.ScalarConversion(Q.Literal.From("2025-01-01T00:00:00"), Q.ScalarType.Text, Q.ScalarType.DateTime);
+        Assert.That(await Execute(new Q.Extract(midnight, Q.DatePart.Hour), null), Is.EqualTo(new[] { 0, 0, 0, 0 }));
+    }
+
+    [Test]
+    public async Task InvalidAndOutOfRangeNumbersYieldNull()
+    {
+        var text = new Q.Conditional(Raw, Q.Literal.From("12.50"), Q.Literal.From("oops"));
+        var number = new Q.ScalarConversion(text, Q.ScalarType.Text, Q.ScalarType.Decimal);
+        Assert.That(await Execute(number, null), Is.EqualTo(new decimal?[] { null, null, 12.5m, null }));
+        var keep = new Q.Comparison(number, Q.ComparisonOperator.GreaterThan, Q.Literal.From(12));
+        Assert.That(await Filter(keep), Is.EqualTo(new[] { 2 }));
+        var overflow = new Q.ScalarConversion(Q.Literal.From("2147483648"), Q.ScalarType.Text, Q.ScalarType.Integer);
+        Assert.That(await Filter(new Q.NullTest(overflow)), Is.EqualTo(new[] { 0, 1, 2, 3 }));
+    }
+
+    [Test]
+    public async Task BooleanAndIntegerConversionsCompose()
+    {
+        var flag = new Q.ScalarConversion(Q.Literal.From("True"), Q.ScalarType.Text, Q.ScalarType.Boolean);
+        var number = new Q.ScalarConversion(flag, Q.ScalarType.Boolean, Q.ScalarType.Integer);
+        var text = new Q.ScalarConversion(Id, Q.ScalarType.Integer, Q.ScalarType.Text);
+        var keep = new Q.TextMatch(text, Q.TextMatchOperator.Contains, Q.Literal.From("2"));
+        Assert.That(await Execute(number, keep), Is.EqualTo(new[] { 1 }));
+    }
+
+    [Test]
+    public async Task TextMatchingPreservesUnicodeEmptyInputAndUnknown()
+    {
+        var subject = new Q.Conditional(new Q.NullTest(Amount), new Q.Literal(typeof(string), null), Q.Literal.From("Été"));
+        var contains = new Q.TextMatch(subject, Q.TextMatchOperator.Contains, Q.Literal.From("té"));
+        Assert.That(await Project(contains), Is.EqualTo(new bool?[] { true, true, true, null }));
+        var empty = new Q.TextMatch(subject, Q.TextMatchOperator.StartsWith, Q.Literal.From(""));
+        // Oracle stores an empty string as NULL.
+        var expected = EmptyTextIsNull ? new bool?[4] : new bool?[] { true, true, true, null };
+        Assert.That(await Project(empty), Is.EqualTo(expected));
+    }
+
+    protected virtual bool EmptyTextIsNull => false;
+
+    [Test]
+    public async Task InvalidDatesAndEmptyNumbersAreNull()
+    {
+        var invalid = new Q.ScalarConversion(Q.Literal.From("2025-02-29"), Q.ScalarType.Text, Q.ScalarType.Date);
+        var empty = new Q.ScalarConversion(Q.Literal.From(""), Q.ScalarType.Text, Q.ScalarType.Decimal);
+        var both = new Q.Logical(new Q.NullTest(invalid), Q.LogicalOperator.And, new Q.NullTest(empty));
+        Assert.That(await Filter(both), Is.EqualTo(new[] { 0, 1, 2, 3 }));
+    }
+
     private async Task<bool?[]> Project(Q.Predicate predicate, Q.Predicate? filter = null)
     {
         var values = await Execute(predicate, filter);
@@ -115,7 +226,15 @@ public abstract class QueryModelContract
         _url.Parametrizer.ConfigureTemplateCommand(command);
         for (var i = 0; i < query.Bindings.Count; i++)
         {
-            var parameter = new DubUrlParameterInt($"p{i + 1}", (int?)query.Bindings[i].Value);
+            var name = $"p{i + 1}";
+            DubUrlParameter parameter = query.Bindings[i] switch
+            {
+                { Value: string text } => new DubUrlParameterStringUnicodeSized(name, Math.Max(1, text.Length), text),
+                { Value: null, LiteralType: var type } when type == typeof(string) => new DubUrlParameterStringUnicodeSized(name, 1, null),
+                { Value: int value } => new DubUrlParameterInt(name, value),
+                { Value: null } => new DubUrlParameterInt(name, null),
+                _ => throw new AssertionException($"Unexpected binding type at {name}."),
+            };
             command.Parameters.Add(_url.Parametrizer.CreateTemplateParameter(command, parameter));
         }
 
