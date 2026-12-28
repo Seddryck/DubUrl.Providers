@@ -43,11 +43,36 @@ jobs:
       - run: dotnet test QA/DubUrl.Provider.Testing -c Release --no-build --no-restore
 
   bulkcopy:
-    uses: Seddryck/DubUrl.BulkCopy/.github/workflows/candidate-unit.yml@c87e1ffbe7c72472a707bdff66e6b02ce24e1688
-    with:
-      bulkcopy-ref: c87e1ffbe7c72472a707bdff66e6b02ce24e1688
-      core-ref: 26dd89e84dd714dfc1f8ba19cb7780af9c3ce75f
-      provider-ref: ${{ github.sha }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [net8.0, net9.0, net10.0]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: Seddryck/DubUrl.BulkCopy
+          ref: c87e1ffbe7c72472a707bdff66e6b02ce24e1688
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: .qa-providers
+          persist-credentials: false
+      - uses: ./.qa-providers/.github/actions/prepare-consumer-qa
+        with:
+          bulkcopy-project: DubUrl.BulkCopy/DubUrl.BulkCopy.csproj
+      - name: Run BulkCopy tests against the provider sources
+        shell: pwsh
+        run: |
+          dotnet test DubUrl.BulkCopy.Testing/DubUrl.BulkCopy.Testing.csproj -c Release -f ${{ matrix.framework }} `
+            "-p:ProviderSourceRoot=$env:GITHUB_WORKSPACE/.qa-providers" "-p:Version=$env:DubUrlBulkCopyVersion" `
+            --logger trx --results-directory artifacts/results
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bulkcopy-test-${{ matrix.framework }}
+          path: artifacts/results
+          if-no-files-found: error
 
   schema-qa:
     uses: ./.github/workflows/schema-qa.yml
