@@ -93,4 +93,42 @@ public class QueryRendererTests
         Assert.Throws<ArgumentException>(() => renderer.RenderPredicate(Greater));
         Assert.That(() => renderer.RenderValue(new Q.MdxMember(["Amount"])), Throws.TypeOf<NotSupportedException>().With.Message.Contains("MdxMember"));
     }
+
+    [Test]
+    public void PortableExpressionsBindInTextualOrder([Values] Engine engine)
+    {
+        var renderer = Create(engine);
+        var a = new Q.Parameter("a");
+        var b = new Q.Parameter("b");
+        var text = new Q.Call(Q.Function.Trim, a);
+        var test = new Q.TextMatch(text, Q.TextMatchOperator.EndsWith, b, Q.TextComparison.IgnoreCase);
+        var filter = renderer.RenderPredicate(test, new Dictionary<string, object?> { ["a"] = "trail", ["b"] = "%_!'[]" });
+        Assert.That(filter.Sql, Does.Not.Contain("trail").And.Not.Contain("%_!'[]"));
+        Assert.That(filter.Bindings.Select(binding => binding.Name), Does.Contain("a").And.Contain("b"));
+        Assert.That(filter.Bindings[0].Name, Is.EqualTo(engine == Engine.SqlServer ? "b" : "a"));
+        var result = renderer.RenderValue(new Q.Arithmetic(new Q.Parameter("limit"), Q.ArithmeticOperator.Divide, Q.Literal.From(2)), Values);
+        Assert.That(result.Sql, Does.Contain("NULLIF"));
+        Assert.That(result.Bindings.Select(binding => binding.Value), Is.EqualTo(new object[] { 100, 2 }));
+    }
+
+    [Test]
+    public void ConversionsAreTypedAndOffsetSupportIsExplicit([Values] Engine engine)
+    {
+        var renderer = Create(engine);
+        var column = new Q.Column("raw");
+        foreach (var source in Enum.GetValues<Q.ScalarType>())
+        foreach (var target in Enum.GetValues<Q.ScalarType>().Where(t => Q.ScalarConversion.Supports(source, t)))
+        {
+            var conversion = new Q.ScalarConversion(column, source, target);
+            if (target == Q.ScalarType.Time && engine is Engine.Oracle or Engine.Databricks)
+                Assert.Throws<NotSupportedException>(() => renderer.RenderValue(conversion));
+            else
+                Assert.That(renderer.RenderValue(conversion).Sql, Does.Contain("raw"));
+        }
+        var part = new Q.Extract(column, Q.DatePart.Hour, Q.ScalarType.DateTimeOffset);
+        if (engine == Engine.SqlServer)
+            Assert.That(renderer.RenderValue(part).Sql, Does.Contain("DATEPART(HOUR"));
+        else
+            Assert.Throws<NotSupportedException>(() => renderer.RenderValue(part));
+    }
 }

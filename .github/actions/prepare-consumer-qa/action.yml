@@ -1,0 +1,31 @@
+name: Prepare the provider QA dependencies
+description: Use the providers' Core version and build the matching BulkCopy fixture.
+inputs:
+  bulkcopy-project:
+    description: Relative path to the checked-out BulkCopy project.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: |
+          8.0.416
+          9.0.308
+          10.0.401
+    - uses: ./.qa-providers/.github/actions/prepare-query-model
+      if: github.event_name == 'pull_request' && github.head_ref == 'feat/portable-expressions'
+    - name: Match the provider source dependencies
+      shell: pwsh
+      env:
+        BULKCOPY_PROJECT: ${{ inputs.bulkcopy-project }}
+      run: |
+        $version = dotnet msbuild .qa-providers/QA/DubUrl.Provider.QA/DubUrl.Provider.QA.csproj -nologo -getProperty:DubUrlVersion
+        if ($LASTEXITCODE -or $version -notmatch '^\d+\.\d+\.\d+$') { throw 'Cannot determine the providers Core version.' }
+        $feed = Join-Path $env:RUNNER_TEMP 'bulkcopy-feed'
+        dotnet pack $env:BULKCOPY_PROJECT -c Release "-p:Version=$version" "-p:DubUrlVersion=$version" -o $feed --nologo
+        if ($LASTEXITCODE) { throw 'The BulkCopy fixture failed to pack.' }
+        $sources = @($feed, $env:RestoreAdditionalProjectSources) | Where-Object { $_ }
+        "RestoreAdditionalProjectSources=$($sources -join ';')" >> $env:GITHUB_ENV
+        "DubUrlVersion=$version" >> $env:GITHUB_ENV
+        "DubUrlBulkCopyVersion=$version" >> $env:GITHUB_ENV

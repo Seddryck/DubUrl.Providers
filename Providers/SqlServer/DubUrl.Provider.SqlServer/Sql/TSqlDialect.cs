@@ -27,8 +27,10 @@ namespace DubUrl.Provider.SqlServer.Sql;
 [ReturnCaster<DateTimeCaster<DateOnly>>]
 [ReturnCaster<TimeSpanCaster<TimeOnly>>]
 [ParentLanguage<SqlLanguage>]
-public class TSqlDialect : BaseDialect, IQueryDialect
+public class TSqlDialect : BaseDialect, IQueryExpressionDialect
 {
+    IQueryExpressionSql IQueryExpressionDialect.Expressions { get; } = new ProviderExpressionSql(QueryEngine.SqlServer);
+
     /// <summary>Offline renderer using the native connector's parameter convention.</summary>
     public static QueryRenderer CreateQueryRenderer()
         => new(new TSqlDialect(new SqlLanguage(), [], new TSqlRenderer(), [],

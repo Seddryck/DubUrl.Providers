@@ -16,8 +16,10 @@ namespace DubUrl.Provider.Spark.Sql;
 [Renderer<SparkSqlRenderer>]
 [ReturnCaster<DateTimeCaster<DateOnly>>]
 [ParentLanguage<SqlLanguage>]
-public sealed class DatabricksSqlDialect : SparkSqlDialect, IQueryDialect
+public sealed class DatabricksSqlDialect : SparkSqlDialect, IQueryExpressionDialect
 {
+    IQueryExpressionSql IQueryExpressionDialect.Expressions { get; } = new ProviderExpressionSql(QueryEngine.Databricks);
+
     /// <summary>Offline renderer using Databricks ODBC positional parameters.</summary>
     public static QueryRenderer CreateQueryRenderer()
         => new(new DatabricksSqlDialect(new SqlLanguage(), [], new SparkSqlRenderer(), [],

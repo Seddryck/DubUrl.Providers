@@ -440,6 +440,8 @@ public class EncryptedConnectionTests
         protected override Assembly? Load(AssemblyName name)
         {
             if (name.Name == typeof(ConnectionUrl).Assembly.GetName().Name) return typeof(ConnectionUrl).Assembly;
+            // QueryModel types are part of the shared dialect contract, just like Core and BulkCopy.
+            if (name.Name == typeof(QueryModel.Expression).Assembly.GetName().Name) return typeof(QueryModel.Expression).Assembly;
             if (name.Name == typeof(BulkCopyCapability).Assembly.GetName().Name) return typeof(BulkCopyCapability).Assembly;
             var file = resolver.ResolveAssemblyToPath(name);
             return file is null ? null : LoadFromAssemblyPath(file);
